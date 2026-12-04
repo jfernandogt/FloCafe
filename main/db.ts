@@ -4642,6 +4642,7 @@ export function restoreCompatibleBackupForDowngrade(
           freshDb.prepare('DELETE FROM customer_display_tokens').run();
         }
         invalidateIntegrationCredentials(freshDb);
+        resetFelAfterDatabaseReplacement(freshDb);
         clearGoogleDriveRestoreBinding(freshDb);
         const rotatedJwtSecret = crypto.randomBytes(32).toString('hex');
         const credentialTimestamp = now();
@@ -6535,6 +6536,7 @@ export function restoreBackup(
         freshDb.prepare('DELETE FROM kds_pairing_tokens').run();
         freshDb.prepare('DELETE FROM customer_display_tokens').run();
         invalidateIntegrationCredentials(freshDb);
+        resetFelAfterDatabaseReplacement(freshDb);
         freshDb
           .prepare("DELETE FROM settings WHERE key LIKE 'mobile\\_pairing\\_code%' ESCAPE '\\'")
           .run();
@@ -10637,7 +10639,90 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       upsertSetting('cloud_connected', 'false');
     },
   },
+  {
+    version: 139,
+    name: 'add_fel_schema',
+    up: () => createFelSchema(db),
+  },
+  {
+    version: 140,
+    name: 'add_fel_external_sales',
+    up: () => createFelExternalSalesSchema(db),
+  },
 ];
+
+/** Bills the restaurant invoiced on the SAT portal, so FloCafe never certifies them. */
+function createFelExternalSalesSchema(target: Database.Database): void {
+  target.exec(`
+    CREATE TABLE IF NOT EXISTS fel_external_sales (
+      bill_id INTEGER PRIMARY KEY REFERENCES bills(id),
+      marked_by TEXT NOT NULL,
+      marked_at TEXT NOT NULL
+    );
+  `);
+}
+
+/** Guatemala FEL: certified documents, offline access-number ranges and contingency events. */
+function createFelSchema(target: Database.Database): void {
+  target.exec(`
+    CREATE TABLE IF NOT EXISTS fel_documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bill_id INTEGER NOT NULL REFERENCES bills(id),
+      sequence INTEGER NOT NULL DEFAULT 0,
+      referencia TEXT NOT NULL,
+      nit_emisor TEXT NOT NULL,
+      tipo_doc INTEGER NOT NULL,
+      establecimiento INTEGER NOT NULL,
+      maquina TEXT NOT NULL,
+      receptor_nit TEXT NOT NULL,
+      receptor_nombre TEXT,
+      receptor_direccion TEXT,
+      payload_json TEXT,
+      total TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending','certifying','certified','rejected','voiding','voided','void_rejected')),
+      serie TEXT,
+      preimpreso TEXT,
+      autorizacion TEXT,
+      certified_at TEXT,
+      voided_at TEXT,
+      void_reason TEXT,
+      numero_acceso INTEGER,
+      contingency_event_id INTEGER,
+      needs_review INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (nit_emisor, referencia),
+      UNIQUE (bill_id, sequence)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_fel_documents_numero_acceso
+      ON fel_documents(nit_emisor, numero_acceso) WHERE numero_acceso IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_fel_documents_status_next_attempt
+      ON fel_documents(status, next_attempt_at);
+
+    CREATE TABLE IF NOT EXISTS fel_access_number_ranges (
+      establecimiento INTEGER PRIMARY KEY,
+      range_from INTEGER NOT NULL,
+      range_to INTEGER NOT NULL,
+      next_value INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      CHECK (range_from BETWEEN 100000000 AND 999999999 AND range_to BETWEEN range_from AND 999999999)
+    );
+
+    CREATE TABLE IF NOT EXISTS fel_contingency_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      establecimiento INTEGER NOT NULL,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      motivo TEXT NOT NULL,
+      document_count INTEGER NOT NULL DEFAULT 0,
+      reported_at TEXT,
+      reported_by TEXT
+    );
+  `);
+}
 
 /** Printed table codes, and customers asking staff for help from the ordering page. */
 function createTableQrSchema(target: Database.Database): void {
@@ -10849,6 +10934,21 @@ export function invalidateIntegrationCredentials(target: Database.Database): voi
       )
       .run();
   }
+}
+
+/**
+ * A replaced database rewinds bill ids and the access number counter, so new FEL documents get a
+ * new installation id (and new Referencias) and contingency waits for the owner to confirm the range.
+ */
+export function resetFelAfterDatabaseReplacement(target: Database.Database): void {
+  if (!new Set(getTables(target)).has('settings')) return;
+  target.prepare("DELETE FROM settings WHERE key = 'fel_installation_id'").run();
+  target
+    .prepare(`
+      INSERT INTO settings (key, value, updated_at) VALUES ('fel_access_range_needs_review', 'true', ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+    `)
+    .run(now());
 }
 
 /**

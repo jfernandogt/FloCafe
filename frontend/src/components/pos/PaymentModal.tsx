@@ -92,13 +92,23 @@ import {
 import { isScheduledOrderEditLocked } from '@/lib/order-payment-state';
 import { ApproverSelect } from '@/components/ApproverSelect';
 import { useManagerApprovers } from '@/hooks/useManagerApprovers';
+import {
+  FEL_CF_LIMIT,
+  ensureFelBeforePrint,
+  felCheckoutIntent,
+  useFelEnabled,
+  useFelErrorMessage,
+  type FelIntent,
+} from '@/lib/fel';
+import { FelCheckoutFields } from '@/components/pos/FelCheckoutFields';
 
 interface Props {
   bill: Bill;
   currency: string;
   initialOverridePin?: string;
   onClose: () => void;
-  onPaid: () => void;
+  /** `felIntent` is the FEL choice made at checkout. */
+  onPaid: (result?: { felIntent: FelIntent }) => void;
   onBillUpdate?: (bill: Bill) => void;
   /**
    * Runs after the check is split. When the cashier split off a leaving guest's
@@ -107,7 +117,11 @@ interface Props {
    */
   onSplit?: (departingBill?: Bill) => void;
   onRegisterDismissHandler?: (handler: (() => boolean) | undefined) => void;
-  onPrintBill?: (bill: Bill, reservedWindow?: Window | null) => Promise<void> | void;
+  onPrintBill?: (
+    bill: Bill,
+    reservedWindow?: Window | null,
+    felIntent?: FelIntent,
+  ) => Promise<void> | void;
   reservePrintWindow?: () => Window | null | undefined;
 }
 
@@ -232,6 +246,12 @@ export default function PaymentModal({
   const tOrders = useTranslations('orders');
   const tReceipt = useTranslations('receipt');
   const tWhatsappSend = useTranslations('whatsapp.send');
+  const felLockedMessage = useFelErrorMessage();
+  const felEnabled = useFelEnabled();
+  const [felNit, setFelNit] = useState('');
+  const [felExternal, setFelExternal] = useState(false);
+  const felIntent = felCheckoutIntent(felEnabled, felExternal, felNit);
+  const finishPaid = () => onPaid({ felIntent });
 
   // sendBillViaFlo (shared with OrdersPage) takes a translator callback;
   // bridge the typed `whatsapp.send` namespace to that contract.
@@ -667,6 +687,23 @@ export default function PaymentModal({
       if (onBillUpdate) onBillUpdate({ ...bill, ...data.bill, order: bill.order });
       setChargeStateUncertain(false);
     } catch (error: unknown) {
+      const lockedMessage = felLockedMessage(error);
+      if (lockedMessage) {
+        setChargeStateUncertain(false);
+        setRequestFailure({
+          message: lockedMessage,
+          nextStep: t('operationNotSavedNextStep'),
+          details: {
+            operation: 'bill.charge.update',
+            stage: 'validation',
+            outcome: 'not_applied',
+            reasonCode: null,
+            correlationId: operationId,
+          },
+          status: 409,
+        });
+        return;
+      }
       const failure = classifyOrderRequestFailure(error, {
         operation: 'bill.charge.update',
         correlationId: operationId || '',
@@ -1504,6 +1541,24 @@ export default function PaymentModal({
         onBillUpdate(data.bill);
       }
     } catch (error) {
+      const lockedMessage = felLockedMessage(error);
+      if (lockedMessage) {
+        setRequestFailure({
+          message: lockedMessage,
+          nextStep: t('operationNotSavedNextStep'),
+          details: {
+            operation: 'order.discount',
+            stage: 'validation',
+            outcome: 'not_applied',
+            reasonCode: null,
+            correlationId: operationId,
+          },
+          status: 409,
+        });
+        toast.error(lockedMessage);
+        setDiscountPin('');
+        return;
+      }
       const failure = classifyOrderRequestFailure(error, {
         operation: 'order.discount',
         correlationId: operationId || '',
@@ -1837,14 +1892,18 @@ export default function PaymentModal({
           : attemptHasCash && attemptTotalMinor(attempt) > toMinorUnits(settledNow)
             ? (attemptTotalMinor(attempt) - toMinorUnits(settledNow)) / minorFactor
             : 0;
-      setSettledBill({
+      const paidBill: Bill = {
         ...bill,
         ...updatedBill,
         order: updatedBill.order ?? detailOrder ?? bill.order,
-      });
+      };
+      setSettledBill(paidBill);
       setPaidChangeAmount(settledChange);
       setPaidAmount(settledNow);
       setJustPaid(true);
+      // The outside mark cannot wait for Done: the sweeper would certify the sale meanwhile.
+      // The FEL view carried from before payment is stale, so it is read again.
+      if (felIntent.external) void ensureFelBeforePrint({ ...paidBill, fel: undefined }, felIntent);
     } catch (error: unknown) {
       const response = (
         error as {
@@ -2175,7 +2234,7 @@ export default function PaymentModal({
         phone,
         tenantForShare,
         whatsappSendT,
-        { pointsEarned },
+        { pointsEarned, fel: felIntent },
         locale,
       );
     } finally {
@@ -2189,8 +2248,10 @@ export default function PaymentModal({
       return;
     }
     try {
+      const fel = felEnabled ? await ensureFelBeforePrint(completionBill, felIntent) : null;
+      if (fel && !fel.proceed) return;
       const opened = await shareBillViaWhatsApp(
-        completionBill,
+        fel?.bill ?? completionBill,
         { phone: cartCustomer.phone, country_code: cartCustomer.country_code },
         tenantForShare,
         { pointsEarned },
@@ -2209,17 +2270,18 @@ export default function PaymentModal({
     setPrintingReceipt(true);
     try {
       if (onPrintBill) {
-        await onPrintBill(targetBill, reservedWindow);
+        await onPrintBill(targetBill, reservedWindow, felIntent);
         return;
       }
-      if (!currentTenant) {
+      const fel = currentTenant ? await ensureFelBeforePrint(targetBill, felIntent) : null;
+      if (!currentTenant || !fel?.proceed) {
         if (reservedWindow && !reservedWindow.closed) reservedWindow.close();
         return;
       }
       const { usePrinterStore } = await import('@/hooks/usePrinter');
       await usePrinterStore
         .getState()
-        .printBill(targetBill, currentTenant, undefined, reservedWindow);
+        .printBill(fel.bill, currentTenant, undefined, reservedWindow);
     } catch {
       toast.error(tOrders('printReceiptFailed'));
     } finally {
@@ -2249,7 +2311,7 @@ export default function PaymentModal({
       return;
     }
     if (justPaid) {
-      onPaid();
+      finishPaid();
     } else {
       onClose();
     }
@@ -2280,7 +2342,7 @@ export default function PaymentModal({
         return true;
       }
       if (justPaid) {
-        onPaid();
+        finishPaid();
       } else {
         onClose();
       }
@@ -2620,7 +2682,7 @@ export default function PaymentModal({
         e.preventDefault();
         if (e.key === 'Enter') {
           if (justPaid) {
-            onPaid();
+            finishPaid();
             return;
           }
           if (
@@ -3953,7 +4015,7 @@ export default function PaymentModal({
                   ))}
                 <Button
                   ref={doneButtonRef}
-                  onClick={onPaid}
+                  onClick={finishPaid}
                   className={`min-h-11 w-full rounded-xl font-semibold ${CHECKOUT_PRIMARY_CTA_CLASS}`}
                   size="lg"
                 >
@@ -4001,6 +4063,17 @@ export default function PaymentModal({
                 }}
                 statusBanner={stationStatusBanner}
               >
+                {felEnabled && (
+                  <FelCheckoutFields
+                    nitInputId="fel-nit-input"
+                    nit={felNit}
+                    onNitChange={setFelNit}
+                    external={felExternal}
+                    onExternalChange={setFelExternal}
+                    disabled={processing || attemptLocked}
+                    nitRequired={Number(bill.total) >= FEL_CF_LIMIT}
+                  />
+                )}
                 <Button
                   onClick={handlePay}
                   disabled={payCtaDisabled}
