@@ -6498,7 +6498,10 @@ router.patch(
           });
         }
         let approvedByUserId: string | undefined;
-        if (isItemVoid) {
+        // Staff who may cancel items remove in-progress lines directly; the audit log attributes them.
+        const voidNeedsApproval =
+          isItemVoid && (Boolean(override_pin) || !hasPermission(actorId, 'orders.item.cancel'));
+        if (voidNeedsApproval) {
           if (!override_pin) {
             throw Object.assign(
               new Error('Manager PIN required to void an item already in progress'),

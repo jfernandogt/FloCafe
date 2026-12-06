@@ -825,6 +825,8 @@
     "editItemTitle": "แก้ไข {name}",
     "editQuantityTab": "จำนวน",
     "editReplaceTab": "เปลี่ยนรายการ",
+    "editDeleteTab": "ลบรายการ",
+    "editDeleteHint": "ลบ {name} ออกจากออเดอร์ทั้งหมดหรือไม่?",
     "editSearchProducts": "ค้นหาสินค้า",
     "editNoProducts": "ไม่พบสินค้า",
     "editChooseVariant": "เลือกตัวเลือก",

@@ -825,6 +825,8 @@
     "editItemTitle": "{name}を編集",
     "editQuantityTab": "数量",
     "editReplaceTab": "商品を置き換え",
+    "editDeleteTab": "商品を削除",
+    "editDeleteHint": "{name} を注文から完全に削除しますか？",
     "editSearchProducts": "商品を検索",
     "editNoProducts": "商品が見つかりません",
     "editChooseVariant": "バリエーションを選択",

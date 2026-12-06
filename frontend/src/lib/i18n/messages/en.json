@@ -825,6 +825,8 @@
     "editItemTitle": "Edit {name}",
     "editQuantityTab": "Quantity",
     "editReplaceTab": "Replace item",
+    "editDeleteTab": "Remove item",
+    "editDeleteHint": "Remove {name} from the order completely?",
     "editSearchProducts": "Search products",
     "editNoProducts": "No products found",
     "editChooseVariant": "Choose a variant",

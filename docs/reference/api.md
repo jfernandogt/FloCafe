@@ -402,9 +402,11 @@ does not wrap the handler again.
   `preparing`, `ready`, or `served` on a released order, and `403` without it again for an item that
   is already `voided`, `void_adjustment` or `refunded`. Every other status - including `pending`,
   items on an unreleased order (such as ready-made `served` lines before kitchen release), and an
-  item already `cancelled` - needs `orders.item.cancel` (shipped to `ROLE_ACCESS.ownerManager`).
-  Voiding a `preparing`, `ready`, or `served` item on a released order additionally requires
-  `override_pin`. When an approver is explicitly supplied (`approver_id`, `manager_id`, or
+  item already `cancelled` - needs `orders.item.cancel` (shipped to
+  `ROLE_ACCESS.ownerManagerCashier`). Voiding a `preparing`, `ready`, or `served` item on a released
+  order additionally requires `override_pin` unless the caller also holds `orders.item.cancel`, in
+  which case the void is attributed to the caller in the audit log without an approver. A supplied
+  `override_pin` is always verified. When an approver is explicitly supplied (`approver_id`, `manager_id`, or
   `user_id`), PIN verification is restricted to that active user without falling back to scanning
   other managers. A caller who already holds the required permission can repeat the call on a
   terminal item without a PIN, in which case it is a no-op that returns the current state.

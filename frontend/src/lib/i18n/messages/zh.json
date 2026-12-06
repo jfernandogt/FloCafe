@@ -825,6 +825,8 @@
     "editItemTitle": "编辑 {name}",
     "editQuantityTab": "数量",
     "editReplaceTab": "替换项目",
+    "editDeleteTab": "删除项目",
+    "editDeleteHint": "要将 {name} 从订单中完全删除吗？",
     "editSearchProducts": "搜索商品",
     "editNoProducts": "未找到商品",
     "editChooseVariant": "选择规格",

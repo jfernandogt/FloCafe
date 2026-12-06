@@ -825,6 +825,8 @@
     "editItemTitle": "編輯 {name}",
     "editQuantityTab": "數量",
     "editReplaceTab": "替換項目",
+    "editDeleteTab": "刪除項目",
+    "editDeleteHint": "要將 {name} 從訂單中完全刪除嗎？",
     "editSearchProducts": "搜尋商品",
     "editNoProducts": "找不到商品",
     "editChooseVariant": "選擇規格",

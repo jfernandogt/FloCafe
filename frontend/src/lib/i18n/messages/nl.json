@@ -825,6 +825,8 @@
     "editItemTitle": "{name} bewerken",
     "editQuantityTab": "Aantal",
     "editReplaceTab": "Artikel vervangen",
+    "editDeleteTab": "Artikel verwijderen",
+    "editDeleteHint": "{name} volledig uit de bestelling verwijderen?",
     "editSearchProducts": "Producten zoeken",
     "editNoProducts": "Geen producten gevonden",
     "editChooseVariant": "Kies een variant",

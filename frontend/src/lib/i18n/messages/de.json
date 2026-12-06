@@ -825,6 +825,8 @@
     "editItemTitle": "{name} bearbeiten",
     "editQuantityTab": "Menge",
     "editReplaceTab": "Artikel ersetzen",
+    "editDeleteTab": "Artikel entfernen",
+    "editDeleteHint": "{name} vollständig aus der Bestellung entfernen?",
     "editSearchProducts": "Produkte suchen",
     "editNoProducts": "Keine Produkte gefunden",
     "editChooseVariant": "Variante wählen",

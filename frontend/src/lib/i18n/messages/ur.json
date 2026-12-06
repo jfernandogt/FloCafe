@@ -825,6 +825,8 @@
     "editItemTitle": "{name} میں ترمیم",
     "editQuantityTab": "مقدار",
     "editReplaceTab": "آئٹم تبدیل کریں",
+    "editDeleteTab": "آئٹم ہٹائیں",
+    "editDeleteHint": "کیا {name} کو آرڈر سے مکمل طور پر ہٹانا ہے؟",
     "editSearchProducts": "مصنوعات تلاش کریں",
     "editNoProducts": "کوئی مصنوعات نہیں ملیں",
     "editChooseVariant": "ویریئنٹ منتخب کریں",

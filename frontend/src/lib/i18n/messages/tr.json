@@ -825,6 +825,8 @@
     "editItemTitle": "{name} düzenle",
     "editQuantityTab": "Miktar",
     "editReplaceTab": "Kalemi değiştir",
+    "editDeleteTab": "Kalemi sil",
+    "editDeleteHint": "{name} siparişten tamamen silinsin mi?",
     "editSearchProducts": "Ürün ara",
     "editNoProducts": "Ürün bulunamadı",
     "editChooseVariant": "Bir varyant seçin",

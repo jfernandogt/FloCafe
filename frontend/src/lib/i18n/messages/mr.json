@@ -825,6 +825,8 @@
     "editItemTitle": "{name} संपादित करा",
     "editQuantityTab": "प्रमाण",
     "editReplaceTab": "आयटम बदला",
+    "editDeleteTab": "आयटम काढा",
+    "editDeleteHint": "{name} ऑर्डरमधून पूर्णपणे काढायचा?",
     "editSearchProducts": "उत्पादने शोधा",
     "editNoProducts": "कोणतीही उत्पादने आढळली नाहीत",
     "editChooseVariant": "व्हेरिएंट निवडा",

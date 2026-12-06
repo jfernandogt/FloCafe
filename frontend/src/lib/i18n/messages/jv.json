@@ -825,6 +825,8 @@
     "editItemTitle": "Owahi {name}",
     "editQuantityTab": "Cacahe",
     "editReplaceTab": "Ganti item",
+    "editDeleteTab": "Busak item",
+    "editDeleteHint": "Busak {name} saka pesenan kabeh?",
     "editSearchProducts": "Goleki produk",
     "editNoProducts": "Produk ora ditemokake",
     "editChooseVariant": "Pilih varian",

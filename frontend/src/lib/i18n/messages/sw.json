@@ -825,6 +825,8 @@
     "editItemTitle": "Hariri {name}",
     "editQuantityTab": "Idadi",
     "editReplaceTab": "Badilisha bidhaa",
+    "editDeleteTab": "Ondoa bidhaa",
+    "editDeleteHint": "Ondoa {name} kabisa kwenye oda?",
     "editSearchProducts": "Tafuta bidhaa",
     "editNoProducts": "Hakuna bidhaa zilizopatikana",
     "editChooseVariant": "Chagua aina",

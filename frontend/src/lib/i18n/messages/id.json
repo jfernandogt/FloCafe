@@ -825,6 +825,8 @@
     "editItemTitle": "Ubah {name}",
     "editQuantityTab": "Jumlah",
     "editReplaceTab": "Ganti item",
+    "editDeleteTab": "Hapus item",
+    "editDeleteHint": "Hapus {name} sepenuhnya dari pesanan?",
     "editSearchProducts": "Cari produk",
     "editNoProducts": "Produk tidak ditemukan",
     "editChooseVariant": "Pilih varian",

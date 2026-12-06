@@ -825,6 +825,8 @@
     "editItemTitle": "Редагувати {name}",
     "editQuantityTab": "Кількість",
     "editReplaceTab": "Замінити позицію",
+    "editDeleteTab": "Видалити позицію",
+    "editDeleteHint": "Повністю видалити {name} із замовлення?",
     "editSearchProducts": "Пошук товарів",
     "editNoProducts": "Товарів не знайдено",
     "editChooseVariant": "Виберіть варіант",

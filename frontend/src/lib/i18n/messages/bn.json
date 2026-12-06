@@ -825,6 +825,8 @@
     "editItemTitle": "{name} সম্পাদনা",
     "editQuantityTab": "পরিমাণ",
     "editReplaceTab": "আইটেম প্রতিস্থাপন",
+    "editDeleteTab": "আইটেম মুছুন",
+    "editDeleteHint": "{name} অর্ডার থেকে সম্পূর্ণ মুছবেন?",
     "editSearchProducts": "পণ্য খুঁজুন",
     "editNoProducts": "কোনো পণ্য পাওয়া যায়নি",
     "editChooseVariant": "একটি ভ্যারিয়েন্ট বেছে নিন",

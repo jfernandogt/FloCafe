@@ -825,6 +825,8 @@
     "editItemTitle": "ویرایش {name}",
     "editQuantityTab": "تعداد",
     "editReplaceTab": "جایگزینی آیتم",
+    "editDeleteTab": "حذف آیتم",
+    "editDeleteHint": "{name} به‌طور کامل از سفارش حذف شود؟",
     "editSearchProducts": "جستجوی محصولات",
     "editNoProducts": "محصولی یافت نشد",
     "editChooseVariant": "یک گونه انتخاب کنید",

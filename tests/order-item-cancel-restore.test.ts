@@ -145,9 +145,9 @@ async function main() {
 
   const managerAuth = seedUser(db, 'mgr-cancel', 'manager', '1234');
   const ownerAuth = seedUser(db, 'owner-cancel', 'owner', '5678');
-  // A cashier holds `orders.item.void` (SALES) but not `orders.item.cancel`
-  // (owner+manager), so a cashier can start a void but needs a manager PIN to
-  // finish one, and cannot cancel a pending item at all.
+  // A cashier holds `orders.item.cancel`, so it removes pending and in-progress
+  // items directly. A server holds only `orders.item.void`, so it needs a
+  // manager PIN to void and cannot cancel a pending item at all.
   const cashierAuth = seedUser(db, 'cashier-cancel', 'cashier', '9876');
   const waiterAuth = seedUser(db, 'waiter-cancel', 'server');
 
@@ -239,8 +239,32 @@ async function main() {
       assertEqualOrThrow(itemStatus(order.itemId), 'voided', 'the ready item ends up voided');
     }
     {
-      const order = seedOrderWithItem(db, 'VOID-NO-PIN', 'prod-cancel', 'preparing');
+      const order = seedOrderWithItem(db, 'VOID-CASHIER-DIRECT', 'prod-cancel', 'preparing');
       const response = await cancel(order.orderId, order.itemId, {}, cashierAuth);
+      assertEqualOrThrow(response.status, 200, 'a cashier may void a preparing item without a PIN');
+      assertEqualOrThrow(
+        itemStatus(order.itemId),
+        'voided',
+        'the direct void marks the item voided',
+      );
+      const audit = db
+        .prepare(
+          "SELECT * FROM order_audit_log WHERE order_item_id = ? AND action = 'item_voided' ORDER BY id DESC LIMIT 1",
+        )
+        .get(order.itemId) as any;
+      assertEqualOrThrow(
+        audit?.actor_user_id,
+        'cashier-cancel',
+        'the direct void is attributed to the cashier',
+      );
+      assertOrThrow(
+        JSON.parse(audit?.details_json || '{}').approved_by === undefined,
+        'a direct void records no approver',
+      );
+    }
+    {
+      const order = seedOrderWithItem(db, 'VOID-NO-PIN', 'prod-cancel', 'preparing');
+      const response = await cancel(order.orderId, order.itemId, {}, waiterAuth);
       assertEqualOrThrow(response.status, 400, 'a void without a manager PIN is refused');
       assertEqualOrThrow(
         response.data.error,
@@ -278,7 +302,13 @@ async function main() {
     {
       const order = seedOrderWithItem(db, 'CANCEL-CASHIER', 'prod-cancel', 'pending');
       const response = await cancel(order.orderId, order.itemId, {}, cashierAuth);
-      assertEqualOrThrow(response.status, 403, 'a cashier may not cancel a pending item');
+      assertEqualOrThrow(response.status, 200, 'a cashier may cancel a pending item');
+      assertEqualOrThrow(itemStatus(order.itemId), 'cancelled', 'the cashier cancel takes effect');
+    }
+    {
+      const order = seedOrderWithItem(db, 'CANCEL-WAITER', 'prod-cancel', 'pending');
+      const response = await cancel(order.orderId, order.itemId, {}, waiterAuth);
+      assertEqualOrThrow(response.status, 403, 'a server may not cancel a pending item');
       assertEqualOrThrow(
         response.data.error,
         'Only owner or manager can cancel this item',
@@ -369,7 +399,7 @@ async function main() {
         'cancelled',
         'the no-op leaves the item cancelled',
       );
-      const forbidden = await cancel(order.orderId, order.itemId, {}, cashierAuth);
+      const forbidden = await cancel(order.orderId, order.itemId, {}, waiterAuth);
       assertEqualOrThrow(
         forbidden.status,
         403,

@@ -825,6 +825,8 @@
     "editItemTitle": "Gyara {name}",
     "editQuantityTab": "Yawa",
     "editReplaceTab": "Sauya abu",
+    "editDeleteTab": "Cire abu",
+    "editDeleteHint": "A cire {name} gaba ɗaya daga oda?",
     "editSearchProducts": "Bincika kayayyaki",
     "editNoProducts": "Ba a sami kayayyaki ba",
     "editChooseVariant": "Zaɓi nau'i",
