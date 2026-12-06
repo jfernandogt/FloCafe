@@ -67,7 +67,8 @@ export default function TableCheckoutModal({
   const tReceipt = useTranslations('receipt');
   const { currentTenant } = useAuthStore();
   const canMoveTable = tenantCan(currentTenant, 'tables.orders.move');
-  const canEditItems = tenantCan(currentTenant, 'orders.item.edit');
+  const canEditItems =
+    tenantCan(currentTenant, 'orders.item.edit') || tenantCan(currentTenant, 'orders.item.cancel');
   const canUpdateOrderStatus = tenantCan(currentTenant, 'orders.status.update');
   const [editingItem, setEditingItem] = useState<OrderItem | null>(null);
   const fmt = useFormatCurrency();

@@ -825,6 +825,8 @@
     "editItemTitle": "Изменить {name}",
     "editQuantityTab": "Количество",
     "editReplaceTab": "Заменить позицию",
+    "editDeleteTab": "Удалить позицию",
+    "editDeleteHint": "Полностью удалить {name} из заказа?",
     "editSearchProducts": "Поиск товаров",
     "editNoProducts": "Товары не найдены",
     "editChooseVariant": "Выберите вариант",

@@ -825,6 +825,8 @@
     "editItemTitle": "Ndrysho {name}",
     "editQuantityTab": "Sasia",
     "editReplaceTab": "Zëvendëso artikullin",
+    "editDeleteTab": "Hiq artikullin",
+    "editDeleteHint": "Të hiqet plotësisht {name} nga porosia?",
     "editSearchProducts": "Kërko produkte",
     "editNoProducts": "Nuk u gjetën produkte",
     "editChooseVariant": "Zgjidh një variant",

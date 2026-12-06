@@ -825,6 +825,8 @@
     "editItemTitle": "I-edit ang {name}",
     "editQuantityTab": "Dami",
     "editReplaceTab": "Palitan ang item",
+    "editDeleteTab": "Alisin ang item",
+    "editDeleteHint": "Tuluyang alisin ang {name} sa order?",
     "editSearchProducts": "Maghanap ng produkto",
     "editNoProducts": "Walang nakitang produkto",
     "editChooseVariant": "Pumili ng variant",

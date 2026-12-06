@@ -825,6 +825,8 @@
     "editItemTitle": "تعديل {name}",
     "editQuantityTab": "الكمية",
     "editReplaceTab": "استبدال البند",
+    "editDeleteTab": "حذف البند",
+    "editDeleteHint": "هل تريد حذف {name} من الطلب بالكامل؟",
     "editSearchProducts": "البحث عن المنتجات",
     "editNoProducts": "لم يتم العثور على منتجات",
     "editChooseVariant": "اختر نوعًا",

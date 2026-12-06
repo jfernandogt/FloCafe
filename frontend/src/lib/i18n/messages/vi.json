@@ -825,6 +825,8 @@
     "editItemTitle": "Sửa {name}",
     "editQuantityTab": "Số lượng",
     "editReplaceTab": "Thay món",
+    "editDeleteTab": "Xóa món",
+    "editDeleteHint": "Xóa hoàn toàn {name} khỏi đơn?",
     "editSearchProducts": "Tìm sản phẩm",
     "editNoProducts": "Không tìm thấy sản phẩm",
     "editChooseVariant": "Chọn biến thể",

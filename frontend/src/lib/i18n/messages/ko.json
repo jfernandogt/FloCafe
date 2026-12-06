@@ -825,6 +825,8 @@
     "editItemTitle": "{name} 수정",
     "editQuantityTab": "수량",
     "editReplaceTab": "항목 교체",
+    "editDeleteTab": "항목 삭제",
+    "editDeleteHint": "{name}을(를) 주문에서 완전히 삭제할까요?",
     "editSearchProducts": "상품 검색",
     "editNoProducts": "상품을 찾을 수 없습니다",
     "editChooseVariant": "옵션 선택",

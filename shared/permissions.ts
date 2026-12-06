@@ -84,7 +84,7 @@ export const PERMISSION_DEFINITIONS = [
   {
     id: 'orders.item.cancel',
     area: 'orders',
-    defaultRoles: OWNER_MANAGER,
+    defaultRoles: OWNER_MANAGER_CASHIER,
     configurable: true,
     risk: 'sensitive',
   },

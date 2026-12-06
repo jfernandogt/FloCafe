@@ -825,6 +825,8 @@
     "editItemTitle": "{name} ஐத் திருத்து",
     "editQuantityTab": "அளவு",
     "editReplaceTab": "பொருளை மாற்று",
+    "editDeleteTab": "பொருளை நீக்கு",
+    "editDeleteHint": "{name} ஐ ஆர்டரிலிருந்து முழுமையாக நீக்கவா?",
     "editSearchProducts": "தயாரிப்புகளைத் தேடு",
     "editNoProducts": "தயாரிப்புகள் எதுவும் கண்டறியப்படவில்லை",
     "editChooseVariant": "ஒரு வகையைத் தேர்ந்தெடுக்கவும்",

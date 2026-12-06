@@ -825,6 +825,8 @@
     "editItemTitle": "{name} ਸੋਧੋ",
     "editQuantityTab": "ਮਾਤਰਾ",
     "editReplaceTab": "ਆਈਟਮ ਬਦਲੋ",
+    "editDeleteTab": "ਆਈਟਮ ਹਟਾਓ",
+    "editDeleteHint": "ਕੀ {name} ਨੂੰ ਆਰਡਰ ਤੋਂ ਪੂਰੀ ਤਰ੍ਹਾਂ ਹਟਾਉਣਾ ਹੈ?",
     "editSearchProducts": "ਉਤਪਾਦ ਖੋਜੋ",
     "editNoProducts": "ਕੋਈ ਉਤਪਾਦ ਨਹੀਂ ਮਿਲਿਆ",
     "editChooseVariant": "ਇੱਕ ਵੇਰੀਐਂਟ ਚੁਣੋ",

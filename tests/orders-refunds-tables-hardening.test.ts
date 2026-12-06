@@ -116,6 +116,7 @@ async function main() {
     ownerId,
   );
   const cashier = seedStaff(db, 'cashier-hardening', 'cashier', '4321');
+  const waiter = seedStaff(db, 'server-hardening', 'server');
 
   seedCategory(db, 'cat-hardening', 'Hardening Menu');
   seedProduct(db, 'prod-kitchen', 'cat-hardening', 'Grilled Burger', 100, {
@@ -231,10 +232,10 @@ async function main() {
       // Mark kitchen item as served
       db.prepare("UPDATE order_items SET status = 'served' WHERE id = ?").run(kitchenItem.id);
 
-      // 1a. Cancelling served kitchen item WITHOUT PIN fails with 400
+      // 1a. A server (holds orders.item.void, not orders.item.cancel) voiding WITHOUT PIN fails with 400
       const noPinRes = await api(baseUrl, `/api/orders/${orderId}/items/${kitchenItem.id}/cancel`, {
         method: 'PATCH',
-        headers: ownerAuth,
+        headers: waiter.authHeader,
         body: {},
       });
       assertEqualOrThrow(noPinRes.status, 400, 'served item cancel without PIN rejected (400)');
@@ -245,7 +246,7 @@ async function main() {
         'served item remains served after missing-PIN rejection',
       );
 
-      // 1b. Cashier (holds orders.item.void, not orders.item.cancel) voids served item WITH valid manager PIN
+      // 1b. Cashier voids served item WITH valid manager PIN; the supplied PIN is verified and recorded
       const servedVoidRes = await api(
         baseUrl,
         `/api/orders/${orderId}/items/${kitchenItem.id}/cancel`,
@@ -309,9 +310,13 @@ async function main() {
       const rmNoPin = await api(
         baseUrl,
         `/api/orders/${orderId}/items/${readyMadeItem.id}/cancel`,
-        { method: 'PATCH', headers: managerAuth, body: {} },
+        { method: 'PATCH', headers: waiter.authHeader, body: {} },
       );
-      assertEqualOrThrow(rmNoPin.status, 400, 'ready-made served item requires manager PIN');
+      assertEqualOrThrow(
+        rmNoPin.status,
+        400,
+        'ready-made served item requires manager PIN without orders.item.cancel',
+      );
       const rmVoid = await api(baseUrl, `/api/orders/${orderId}/items/${readyMadeItem.id}/cancel`, {
         method: 'PATCH',
         headers: cashier.authHeader,

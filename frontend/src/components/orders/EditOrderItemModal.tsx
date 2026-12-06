@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import {
   type OrderItemEditAttemptSnapshot,
 } from '@/lib/order-item-edit-attempt';
 import { useAuthStore } from '@/store/auth';
+import { tenantCan } from '@/lib/permissions';
 import type { Addon, Order, OrderItem, Product, ProductVariant } from '@/lib/types';
 
 interface Props {
@@ -37,6 +38,8 @@ interface Props {
   onBusyChange?: (busy: boolean) => void;
   onRegisterDismissHandler?: (handler?: () => boolean) => void;
 }
+
+type EditTab = OrderItemEditAttemptMode | 'delete';
 
 interface AttemptState {
   attempt: OrderItemEditAttemptSnapshot | null;
@@ -70,7 +73,7 @@ function readInitialAttemptState(
   }
 }
 
-/** Owner-only edit of a live order line: change its quantity or swap it for another product. */
+/** Edit a live order line: change its quantity or swap it for another product (owner), or remove it. */
 export default function EditOrderItemModal({
   orderId,
   item,
@@ -95,8 +98,11 @@ export default function EditOrderItemModal({
 
   const isStarted = !['pending'].includes(item.status);
 
-  const [mode, setMode] = useState<OrderItemEditAttemptMode>(
-    () => lockedAttempt?.mode ?? 'quantity',
+  const canEdit = tenantCan(currentTenant, 'orders.item.edit');
+  const canDelete = tenantCan(currentTenant, 'orders.item.cancel');
+
+  const [mode, setMode] = useState<EditTab>(
+    () => lockedAttempt?.mode ?? (canEdit ? 'quantity' : 'delete'),
   );
   const [quantity, setQuantity] = useState(() =>
     String(
@@ -229,7 +235,34 @@ export default function EditOrderItemModal({
     onClose();
   };
 
+  const deleteItem = async () => {
+    if (inFlightRef.current || saving || !canDelete || lockedAttempt !== null) return;
+    inFlightRef.current = true;
+    onBusyChangeRef.current?.(true);
+    setSaving(true);
+    try {
+      const { data } = await api.patch(`/orders/${orderId}/items/${item.id}/cancel`, {
+        reason: reason.trim() || tOrders('removedByManager'),
+      });
+      toast.success(tOrders('itemRemoved'));
+      onSaved(data.order as Order);
+      inFlightRef.current = false;
+      onBusyChangeRef.current?.(false);
+      setSaving(false);
+      onClose();
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data
+        ?.error;
+      toast.error(message || tOrders('removeItemFailed'));
+    } finally {
+      inFlightRef.current = false;
+      onBusyChangeRef.current?.(false);
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
+    if (mode === 'delete') return;
     if (inFlightRef.current || saving || !canSave) return;
     if (tenantId === null || !actorId || attemptState.storageBlocked) {
       toast.error(tOrders('editItemFailed'));
@@ -424,9 +457,9 @@ export default function EditOrderItemModal({
                 type="button"
                 size="sm"
                 variant={mode === 'quantity' ? 'default' : 'outline'}
-                disabled={operationLocked}
+                disabled={operationLocked || !canEdit}
                 onClick={() => {
-                  if (inFlightRef.current || operationLocked) return;
+                  if (inFlightRef.current || operationLocked || !canEdit) return;
                   setMode('quantity');
                 }}
               >
@@ -436,17 +469,35 @@ export default function EditOrderItemModal({
                 type="button"
                 size="sm"
                 variant={mode === 'replace' ? 'default' : 'outline'}
-                disabled={operationLocked || isStarted}
+                disabled={operationLocked || isStarted || !canEdit}
                 onClick={() => {
-                  if (inFlightRef.current || operationLocked || isStarted) return;
+                  if (inFlightRef.current || operationLocked || isStarted || !canEdit) return;
                   setMode('replace');
                 }}
               >
                 {tOrders('editReplaceTab')}
               </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={mode === 'delete' ? 'destructive' : 'outline'}
+                disabled={operationLocked || !canDelete}
+                onClick={() => {
+                  if (inFlightRef.current || operationLocked || !canDelete) return;
+                  setMode('delete');
+                }}
+              >
+                {tOrders('editDeleteTab')}
+              </Button>
             </div>
 
-            {isStarted && (
+            {mode === 'delete' && (
+              <p className="text-sm text-muted-foreground bg-muted p-2 rounded-md">
+                {tOrders('editDeleteHint', { name: heading })}
+              </p>
+            )}
+
+            {isStarted && mode !== 'delete' && (
               <p className="text-xs text-muted-foreground bg-muted p-2 rounded-md">
                 {tOrders('editPreparationStartedHint')}
               </p>
@@ -533,27 +584,31 @@ export default function EditOrderItemModal({
               </div>
             )}
 
-            <label className="block text-sm">
-              <span className="text-muted-foreground">{tOrders('editNewQuantity')}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="any"
-                value={quantity}
-                disabled={operationLocked}
-                onChange={(event) => {
-                  if (inFlightRef.current || operationLocked) return;
-                  setQuantity(event.target.value);
-                }}
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
-              />
-            </label>
+            {mode !== 'delete' && (
+              <label className="block text-sm">
+                <span className="text-muted-foreground">{tOrders('editNewQuantity')}</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={quantity}
+                  disabled={operationLocked}
+                  onChange={(event) => {
+                    if (inFlightRef.current || operationLocked) return;
+                    setQuantity(event.target.value);
+                  }}
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
+                />
+              </label>
+            )}
 
-            {isDecrease && (
+            {(mode === 'delete' || isDecrease) && (
               <label className="block text-sm">
                 <span className="text-muted-foreground">
-                  {isStarted ? tOrders('editWasteReasonLabel') : tCommon('reasonOptional')}
+                  {isStarted && mode !== 'delete'
+                    ? tOrders('editWasteReasonLabel')
+                    : tCommon('reasonOptional')}
                 </span>
                 <input
                   type="text"
@@ -564,7 +619,9 @@ export default function EditOrderItemModal({
                     if (inFlightRef.current || operationLocked) return;
                     setReason(event.target.value);
                   }}
-                  placeholder={isStarted ? tOrders('editWasteReasonPlaceholder') : ''}
+                  placeholder={
+                    isStarted && mode !== 'delete' ? tOrders('editWasteReasonPlaceholder') : ''
+                  }
                   className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
                 />
               </label>
@@ -575,10 +632,22 @@ export default function EditOrderItemModal({
             <Button type="button" variant="outline" onClick={handleClose} disabled={saving}>
               {tCommon('cancel')}
             </Button>
-            <Button type="button" onClick={save} disabled={!canSave || saving}>
-              {saving && <Loader2 size={14} className="animate-spin" />}
-              {tCommon('save')}
-            </Button>
+            {mode === 'delete' ? (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={deleteItem}
+                disabled={!canDelete || operationLocked}
+              >
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                {tOrders('editDeleteTab')}
+              </Button>
+            ) : (
+              <Button type="button" onClick={save} disabled={!canSave || saving}>
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                {tCommon('save')}
+              </Button>
+            )}
           </div>
         </div>
       </div>

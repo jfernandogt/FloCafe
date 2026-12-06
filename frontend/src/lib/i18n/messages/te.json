@@ -825,6 +825,8 @@
     "editItemTitle": "{name} సవరించు",
     "editQuantityTab": "పరిమాణం",
     "editReplaceTab": "ఐటెమ్ భర్తీ చేయి",
+    "editDeleteTab": "ఐటెమ్ తొలగించు",
+    "editDeleteHint": "{name} ను ఆర్డర్ నుండి పూర్తిగా తొలగించాలా?",
     "editSearchProducts": "ఉత్పత్తులను వెతుకు",
     "editNoProducts": "ఉత్పత్తులు ఏవీ కనుగొనబడలేదు",
     "editChooseVariant": "వేరియంట్ ఎంచుకోండి",

@@ -88,7 +88,7 @@ An owner can flip any configurable cell for a role, or for one user, from the in
 | Orders       | Update order status                                        |   ✓   |    ✓    |    ✓    |   ✓    |  ✓   |
 | Orders       | Accept and reject online orders                            |   ✓   |    ✓    |    ✓    |   —    |  —   |
 | Orders       | Change order customers and discounts                       |   ✓   |    ✓    |    —    |   —    |  —   |
-| Orders       | Cancel pending order items                                 |   ✓   |    ✓    |    —    |   —    |  —   |
+| Orders       | Cancel pending order items                                 |   ✓   |    ✓    |    ✓    |   —    |  —   |
 | Orders       | Void in-progress order items (Staff Approval PIN may be required) |   ✓   |    ✓    |    —    |   —    |  —   |
 | Orders       | Restore cancelled order items                              |   ✓   |    ✓    |    —    |   —    |  —   |
 | Orders       | Edit quantity or replace order items                       |   ✓   |    —    |    —    |   —    |  —   |
