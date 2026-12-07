@@ -38,6 +38,7 @@ import { fractionalQuantityStep, roundToQuantityPrecision } from '@/lib/utils';
 import { cartLineUnitPrice, cartVariantUnitPrice } from '@/lib/cart-price';
 import { tenantCan } from '@/lib/permissions';
 import { CartPriceOverrideModal } from '@/components/pos/CartPriceOverrideModal';
+import CustomerSearch from '@/components/pos/CustomerSearch';
 import { OrderDetailsDrawer } from '@/components/pos/OrderDetailsDrawer';
 import { CHECKOUT_PRIMARY_CTA_CLASS } from './checkout-ui';
 import { calculateAppliedCharges } from '@/lib/charges';
@@ -249,11 +250,12 @@ export default function CartPanel({
   const priceOverrideOpen = Boolean(priceOverrideTarget);
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
   const [orderNotesExpanded, setOrderNotesExpanded] = useState(false);
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const effectiveDetailsDrawerOpen = detailsDrawerOpen && !existingOrder;
   useEffect(() => {
-    onModalOpenChange?.(priceOverrideOpen || effectiveDetailsDrawerOpen);
+    onModalOpenChange?.(priceOverrideOpen || effectiveDetailsDrawerOpen || customerModalOpen);
     return () => onModalOpenChange?.(false);
-  }, [priceOverrideOpen, effectiveDetailsDrawerOpen, onModalOpenChange]);
+  }, [priceOverrideOpen, effectiveDetailsDrawerOpen, customerModalOpen, onModalOpenChange]);
   const billingType = usePosSettingsStore((s) => s.billingType);
   const serviceModel = usePosSettingsStore((s) => s.serviceModel);
   const t = useTranslations('pos');
@@ -1091,6 +1093,11 @@ export default function CartPanel({
         data-testid="cart-footer"
         className="px-2.5 py-1 border-t border-border dark:border-border bg-card space-y-1"
       >
+        {!existingOrder && cart.orderType === 'takeaway' && (
+          <div data-testid="cart-takeaway-customer" className="pt-1">
+            <CustomerSearch dropUp onModalOpenChange={setCustomerModalOpen} />
+          </div>
+        )}
         {/* Order Notes (shown only when non-empty or toggled open) */}
         {(cart.orderNotes.length > 0 || orderNotesExpanded) && (
           <div className="relative flex items-center">

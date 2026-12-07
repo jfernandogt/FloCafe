@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Freigabe blockiert",
     "printTicket": "Ticket drucken",
     "payTicket": "Bezahlen",
+    "openTakeawayOrders": "Offene Abholbestellungen",
     "paymentQueue": "Zahlungswarteschlange",
     "paymentQueueRefreshPaused": "Die automatische Aktualisierung ist beim Anzeigen älterer Tickets pausiert.",
     "scanOrEnterTicket": "Ticket-QR scannen oder Nummer eingeben...",

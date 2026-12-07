@@ -15,6 +15,7 @@ interface Props {
   onSelected?: () => void;
   onModalOpenChange?: (open: boolean) => void;
   variant?: 'default' | 'topbar';
+  dropUp?: boolean;
 }
 
 const TAG_COLORS: Record<string, string> = {
@@ -50,6 +51,7 @@ export default function CustomerSearch({
   onSelected,
   onModalOpenChange,
   variant = 'default',
+  dropUp = false,
 }: Props = {}) {
   const cart = useCartStore();
   const t = useTranslations('pos');
@@ -464,7 +466,9 @@ export default function CustomerSearch({
 
       {/* Autocomplete & Predictive Actions Dropdown */}
       {showDropdown && (
-        <div className="absolute start-0 top-full mt-1.5 w-full sm:w-80 min-w-full z-30 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-50 duration-100">
+        <div
+          className={`absolute start-0 ${dropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} w-full sm:w-80 min-w-full z-30 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-50 duration-100`}
+        >
           <div className="max-h-72 overflow-y-auto p-1.5 space-y-1">
             {/* Matching existing customers */}
             {results.length > 0 && (

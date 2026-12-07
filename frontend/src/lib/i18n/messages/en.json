@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Release blocked",
     "printTicket": "Print Ticket",
     "payTicket": "Pay",
+    "openTakeawayOrders": "Open takeaway orders",
     "paymentQueue": "Payment Queue",
     "paymentQueueRefreshPaused": "Automatic refresh is paused while viewing older tickets.",
     "scanOrEnterTicket": "Scan ticket QR or enter number...",

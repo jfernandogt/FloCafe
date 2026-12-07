@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "การส่งเข้าครัวถูกระงับ",
     "printTicket": "พิมพ์ตั๋ว",
     "payTicket": "ชำระเงิน",
+    "openTakeawayOrders": "ออร์เดอร์กลับบ้านที่ยังเปิดอยู่",
     "paymentQueue": "คิวรอชำระเงิน",
     "paymentQueueRefreshPaused": "หยุดรีเฟรชอัตโนมัติขณะดูตั๋วเก่า",
     "scanOrEnterTicket": "สแกน QR หรือกรอกหมายเลขตั๋ว...",

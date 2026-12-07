@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Liberación bloqueada",
     "printTicket": "Imprimir ticket",
     "payTicket": "Pagar",
+    "openTakeawayOrders": "Pedidos para llevar abiertos",
     "paymentQueue": "Cola de pagos",
     "paymentQueueRefreshPaused": "La actualización automática está en pausa al ver tickets anteriores.",
     "scanOrEnterTicket": "Escanear QR o ingresar número...",

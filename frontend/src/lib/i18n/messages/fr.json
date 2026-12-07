@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Envoi bloqué",
     "printTicket": "Imprimer le ticket",
     "payTicket": "Régler",
+    "openTakeawayOrders": "Commandes à emporter ouvertes",
     "paymentQueue": "File des paiements",
     "paymentQueueRefreshPaused": "L’actualisation automatique est suspendue pendant la consultation des tickets plus anciens.",
     "scanOrEnterTicket": "Scanner le QR ou saisir le numéro...",

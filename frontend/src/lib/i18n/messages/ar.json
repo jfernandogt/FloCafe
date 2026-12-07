@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "الإرسال للمطبخ معلق",
     "printTicket": "طباعة التذكرة",
     "payTicket": "دفع",
+    "openTakeawayOrders": "طلبات سفري مفتوحة",
     "paymentQueue": "قائمة انتظار الدفع",
     "paymentQueueRefreshPaused": "التحديث التلقائي متوقف أثناء عرض التذاكر الأقدم.",
     "scanOrEnterTicket": "امسح رمز التذكرة أو أدخل الرقم...",

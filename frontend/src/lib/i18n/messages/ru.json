@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Выпуск заблокирован",
     "printTicket": "Печать талона",
     "payTicket": "Оплатить",
+    "openTakeawayOrders": "Открытые заказы навынос",
     "paymentQueue": "Очередь оплаты",
     "paymentQueueRefreshPaused": "Автообновление приостановлено при просмотре старых заказов.",
     "scanOrEnterTicket": "Сканируйте QR или введите номер...",

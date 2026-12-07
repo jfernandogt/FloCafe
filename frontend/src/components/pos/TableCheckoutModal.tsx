@@ -28,6 +28,7 @@ import {
   extractPrintErrorToastOptions,
 } from '@/lib/printer/warnings';
 import { tenantCan } from '@/lib/permissions';
+import { takeawayOrderTitle } from '@/lib/takeaway-orders';
 import MoveTableModal from '@/components/tables/MoveTableModal';
 import EditOrderItemModal from '@/components/orders/EditOrderItemModal';
 import { isTerminalItemStatus } from '../../../../shared/order-item-status';
@@ -44,25 +45,28 @@ import {
 } from './checkout-ui';
 
 interface Props {
-  table: Table;
+  /** Dine-in check: the table's active order is loaded. Omit and pass `orderId` for a takeaway order. */
+  table?: Table | null;
+  orderId?: number | null;
   currency: string;
   cartItemCount: number;
   onClose: () => void;
-  onAddItems: (table: Table, order: Order) => void;
+  onAddItems: (table: Table | null, order: Order) => void;
   /** Several bills print together: one page or ticket per bill. */
   onPrintBill?: (bill: Bill | Bill[], reservedWindow?: Window | null) => Promise<void>;
   reservePrintWindow?: () => Window | null | undefined;
   canGenerateBill: boolean;
   canReadBills?: boolean;
   onPayment: (bill: Bill, overridePin?: string) => void;
-  onAddCartToOrder?: (table: Table, order: Order) => void;
+  onAddCartToOrder?: (table: Table | null, order: Order) => void;
   onOrderMoved?: (result: { sourceTable: Table; targetTable: Table; order: Order }) => void;
   onRegisterDismissHandler?: (handler?: () => boolean) => void;
   tables?: Table[];
 }
 
 export default function TableCheckoutModal({
-  table,
+  table = null,
+  orderId = null,
 
   cartItemCount,
   onClose,
@@ -82,7 +86,7 @@ export default function TableCheckoutModal({
   const tTables = useTranslations('tables');
   const tReceipt = useTranslations('receipt');
   const { currentTenant } = useAuthStore();
-  const canMoveTable = tenantCan(currentTenant, 'tables.orders.move');
+  const canMoveTable = Boolean(table) && tenantCan(currentTenant, 'tables.orders.move');
   const canEditItems =
     tenantCan(currentTenant, 'orders.item.edit') || tenantCan(currentTenant, 'orders.item.cancel');
   const canUpdateOrderStatus = tenantCan(currentTenant, 'orders.status.update');
@@ -192,15 +196,19 @@ export default function TableCheckoutModal({
     setShowMoveModal(true);
   };
 
+  const tableId = table?.id ?? null;
   useEffect(() => {
     const controller = new AbortController();
     const fetchOrder = async () => {
       try {
-        const { data } = await api.get(`/tables/${table.id}`, { signal: controller.signal });
-        const tbl = data.table;
-        const activeOrder = tbl.activeOrder || tbl.current_order;
-        if (activeOrder) {
-          const orderRes = await api.get(`/orders/${activeOrder.id}`, {
+        let activeOrderId = orderId;
+        if (tableId !== null) {
+          const { data } = await api.get(`/tables/${tableId}`, { signal: controller.signal });
+          const tbl = data.table;
+          activeOrderId = (tbl.activeOrder || tbl.current_order)?.id ?? null;
+        }
+        if (activeOrderId !== null) {
+          const orderRes = await api.get(`/orders/${activeOrderId}`, {
             signal: controller.signal,
           });
           setOrder(orderRes.data.order);
@@ -214,7 +222,7 @@ export default function TableCheckoutModal({
     };
     fetchOrder();
     return () => controller.abort();
-  }, [table.id, t]);
+  }, [tableId, orderId, t]);
 
   useEffect(() => {
     api
@@ -460,7 +468,8 @@ export default function TableCheckoutModal({
   const isPaidOrder = isOrderSettledPaid(order);
   const itemEditLocked = isOrderItemEditLocked(order);
   const canAddItems = canCheckout && !itemEditLocked;
-  const canCloseTable = isPaidOrder && canUpdateOrderStatus;
+  const canCloseTable = isPaidOrder && canUpdateOrderStatus && Boolean(table);
+  const headerTitle = table?.name ?? takeawayOrderTitle(order, t('orderTypeTakeaway'));
   const showPrintBillButton = splitBills.length === 0 && (Boolean(order.bill) || canGenerateBill);
   const printBillButton = showPrintBillButton ? (
     <Button
@@ -540,7 +549,7 @@ export default function TableCheckoutModal({
           <div className="flex justify-between items-start gap-3 px-5 py-4 border-b border-border/80 dark:border-white/10">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold tracking-tight text-foreground">{table.name}</h2>
+                <h2 className="text-lg font-bold tracking-tight text-foreground">{headerTitle}</h2>
                 <span
                   className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
                     order.bill?.payment_status === 'paid'
@@ -878,7 +887,7 @@ export default function TableCheckoutModal({
           }}
         />
       )}
-      {showMoveModal && (
+      {showMoveModal && table && (
         <MoveTableModal
           sourceTable={table}
           tables={tables}

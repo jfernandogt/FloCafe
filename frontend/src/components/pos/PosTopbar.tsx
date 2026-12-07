@@ -10,6 +10,7 @@ import {
   EllipsisVertical,
   Maximize2,
   Minimize2,
+  Package,
   LockOpen,
   Lock,
   Printer,
@@ -55,6 +56,10 @@ interface Props {
   paymentQueueCount?: number;
   paymentQueueBlockedCount?: number;
   onShowPaymentQueue?: () => void;
+  showTakeawayButton?: boolean;
+  takeawayOrderCount?: number;
+  takeawayActiveLabel?: string | null;
+  onShowTakeawayPicker?: () => void;
 }
 
 export default function PosTopbar({
@@ -86,6 +91,10 @@ export default function PosTopbar({
   paymentQueueCount = 0,
   paymentQueueBlockedCount = 0,
   onShowPaymentQueue,
+  showTakeawayButton = false,
+  takeawayOrderCount = 0,
+  takeawayActiveLabel = null,
+  onShowTakeawayPicker,
 }: Props) {
   const t = useTranslations('pos');
   const tSettings = useTranslations('settings');
@@ -103,6 +112,28 @@ export default function PosTopbar({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {showTakeawayButton && onShowTakeawayPicker && (
+            <button
+              type="button"
+              onClick={onShowTakeawayPicker}
+              data-testid="pos-takeaway-orders-button"
+              className="touch-target shrink-0 gap-2 rounded-lg border border-border bg-card ps-1.5 pe-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted whitespace-nowrap"
+              title={t('openTakeawayOrders')}
+              aria-label={t('openTakeawayOrders')}
+            >
+              <span className="flex size-8 items-center justify-center rounded-md bg-sky-500 text-white">
+                <Package size={16} />
+              </span>
+              {takeawayActiveLabel ? (
+                <span className="max-w-36 truncate text-base font-bold">{takeawayActiveLabel}</span>
+              ) : (
+                <span className="text-base font-bold tabular-nums">
+                  {takeawayOrderCount > 0 ? takeawayOrderCount : '—'}
+                </span>
+              )}
+            </button>
+          )}
+
           {showTableButton && (
             <button
               type="button"
