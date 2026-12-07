@@ -185,6 +185,7 @@ const OPTIONAL_SETTING_DEFAULTS: Record<string, string> = {
   receipt_logo_raster: '',
   printer_trim_decimals: 'false',
   auto_print_kot: 'false',
+  kot_items_only: 'false',
   printer_use_unicode: 'false',
   printer_arabic_shaping: 'false',
   split_checks_enabled: 'false',
@@ -302,6 +303,7 @@ function businessShape(s: Record<string, string>) {
       s.bill_delivery_show_customer_phone_always !== 'false',
     bill_show_table_number: s.bill_show_table_number !== 'false',
     bill_show_large_order_number: s.bill_show_large_order_number !== 'false',
+    kot_items_only: s.kot_items_only === 'true',
     bill_show_logo: s.bill_show_logo === 'true',
     receipt_logo: s.receipt_logo || '',
     receipt_logo_raster: s.receipt_logo_raster || '',
@@ -2265,6 +2267,7 @@ const OPTIONAL_PRINTING_BOOLEAN_KEYS = [
   'bill_show_logo',
   'bill_show_large_order_number',
   'auto_print_kot',
+  'kot_items_only',
   'printer_use_unicode',
   'printer_arabic_shaping',
 ] as const;
@@ -2296,6 +2299,7 @@ function parseCashDrawerPulseMethods(raw: string | undefined): string[] {
 function printingShape(s: Record<string, string>) {
   return {
     auto_print_kot: s.auto_print_kot === 'true',
+    kot_items_only: s.kot_items_only === 'true',
     printer_use_unicode: s.printer_use_unicode === 'true',
     printer_arabic_shaping: s.printer_arabic_shaping === 'true',
     printer_trim_decimals: s.printer_trim_decimals === 'true',

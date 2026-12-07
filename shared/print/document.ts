@@ -892,6 +892,8 @@ export interface KotPrintData {
   readonly order: KotOrderSnapshot;
   readonly items: readonly KotItemSnapshot[];
   readonly showLargeOrderNumber?: boolean;
+  /** Item-list ticket: only the order type and notes remain in the header, no footer. */
+  readonly itemsOnly?: boolean;
 }
 
 /** Ticket header: banner, station, order number, table, type, optional customer, time. */
@@ -905,6 +907,8 @@ export interface KotHeaderBlock {
   readonly orderNumber: DirectionalText;
   /** Whether the KOT header should render a large bold order number callout banner. */
   readonly showLargeOrderNumber?: boolean;
+  /** Item-list ticket: only the order type and notes render from this header. */
+  readonly itemsOnly?: boolean;
   /** Table reference with its (uninterpolated) label concept. */
   readonly table: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
   readonly orderType: {
@@ -1549,6 +1553,7 @@ function isKotDocumentBlock(value: unknown): value is KotDocumentBlock {
       isDirectionalText(value.orderNumber) &&
       (value.showLargeOrderNumber === undefined ||
         typeof value.showLargeOrderNumber === 'boolean') &&
+      (value.itemsOnly === undefined || typeof value.itemsOnly === 'boolean') &&
       (value.table === null ||
         (isRecord(value.table) &&
           isSemanticLabel(value.table.label) &&
@@ -1632,6 +1637,7 @@ export function buildKotDocument(printData: KotPrintData, printContext: PrintCon
     ...(typeof printData.showLargeOrderNumber === 'boolean'
       ? { showLargeOrderNumber: printData.showLargeOrderNumber }
       : {}),
+    ...(printData.itemsOnly === true ? { itemsOnly: true } : {}),
     table:
       typeof printData.order?.tableName === 'string' && printData.order.tableName.length > 0
         ? Object.freeze({

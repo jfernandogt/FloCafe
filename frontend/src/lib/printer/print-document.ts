@@ -323,6 +323,7 @@ export function buildFrontendKotDocument(
     language: string;
     timezone?: string;
     showLargeOrderNumber?: boolean;
+    itemsOnly?: boolean;
   },
 ): KotDocument {
   const orderShape = order as Order & {
@@ -364,6 +365,7 @@ export function buildFrontendKotDocument(
     ...(typeof opts.showLargeOrderNumber === 'boolean'
       ? { showLargeOrderNumber: opts.showLargeOrderNumber }
       : {}),
+    ...(opts.itemsOnly === true ? { itemsOnly: true } : {}),
     order: {
       orderNumber: String(order.order_number ?? ''),
       createdAt: String(order.created_at ?? ''),

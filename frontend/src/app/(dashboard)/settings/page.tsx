@@ -1793,6 +1793,7 @@ export default function SettingsPage() {
     cashDrawerPulseMethods: ['cash', 'card'],
     printMethod: printMethod as 'escpos' | 'browser',
     autoPrintKot: posSettings.autoPrintKot,
+    kotItemsOnly: posSettings.kotItemsOnly,
     autoPrintBill: posSettings.autoPrintBill,
     whatsappShareEnabled: posSettings.whatsappShareEnabled,
     printerUseUnicode: posSettings.printerUseUnicode,
@@ -1906,6 +1907,7 @@ export default function SettingsPage() {
           : { primary: zReportPrimary, additional: [] as const };
       const printingPayload = {
         auto_print_kot: formSnapshot.autoPrintKot,
+        kot_items_only: formSnapshot.kotItemsOnly,
         printer_use_unicode: formSnapshot.printerUseUnicode,
         printer_arabic_shaping: formSnapshot.printerArabicShaping,
         printer_trim_decimals: formSnapshot.printerTrimDecimals,
@@ -1935,6 +1937,7 @@ export default function SettingsPage() {
       posSettings.setPrinterPaperSize(formSnapshot.printerPaperSize);
       setPrintMethod(formSnapshot.printMethod);
       posSettings.setAutoPrintKot(formSnapshot.autoPrintKot);
+      posSettings.setKotItemsOnly(formSnapshot.kotItemsOnly);
       posSettings.setAutoPrintBill(formSnapshot.autoPrintBill);
       posSettings.setWhatsappShareEnabled(formSnapshot.whatsappShareEnabled);
       posSettings.setPrinterUseUnicode(formSnapshot.printerUseUnicode);
@@ -2826,6 +2829,7 @@ export default function SettingsPage() {
         [string, keyof PrintingForm, ((enabled: boolean) => void) | undefined]
       > = [
         ['auto_print_kot', 'autoPrintKot', posSettings.setAutoPrintKot],
+        ['kot_items_only', 'kotItemsOnly', posSettings.setKotItemsOnly],
         ['printer_use_unicode', 'printerUseUnicode', posSettings.setPrinterUseUnicode],
         ['printer_arabic_shaping', 'printerArabicShaping', posSettings.setPrinterArabicShaping],
         ['printer_trim_decimals', 'printerTrimDecimals', posSettings.setPrinterTrimDecimals],

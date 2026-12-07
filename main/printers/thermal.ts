@@ -1243,7 +1243,12 @@ export async function printKOT(
       typeof order?.show_large_order_number === 'boolean'
         ? order.show_large_order_number
         : getSettingValue('bill_show_large_order_number') !== 'false';
-    const kotOrder = { ...order, show_large_order_number: showLargeOrderNumber };
+    const kotOrder = {
+      ...order,
+      show_large_order_number: showLargeOrderNumber,
+      kot_items_only:
+        order?.kot_items_only === true || getSettingValue('kot_items_only') === 'true',
+    };
     let data: Buffer;
     if (rasterCapabilityEnabled(capabilities)) {
       const documentResult = renderKotViaDocument(kotOrder, items, stationName, {

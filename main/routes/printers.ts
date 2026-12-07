@@ -1500,6 +1500,7 @@ router.post(
     }
     try {
       const { orderId, stationName, items, useUnicode = false } = req.body;
+      const fullOrder = req.body?.fullOrder === true;
       // Global text shaping setting; explicit boolean overrides printer profile capability.
       const arabicShapingOverride =
         typeof req.body?.arabicShaping === 'boolean' ? req.body.arabicShaping : undefined;
@@ -1522,13 +1523,18 @@ router.post(
           .filter((row) => row?.id !== undefined && row?.id !== null)
           .map((row) => [String(row.id), row]),
       );
-      const kotSourceItems = (Array.isArray(items) ? items : orderItems).filter((item: any) => {
-        const stored =
-          item?.id !== undefined && item?.id !== null
-            ? storedItemsById.get(String(item.id))
-            : undefined;
-        return isKitchenItem(stored ?? item) && isKotItemPending(item?.status);
-      });
+      // A full-order ticket lists every active line from the stored order, ready or not.
+      const kotSourceItems = fullOrder
+        ? orderItems
+            .filter((item: any) => !isTerminalItemStatus(item?.status))
+            .map((item: any) => ({ ...item, status: 'pending' }))
+        : (Array.isArray(items) ? items : orderItems).filter((item: any) => {
+            const stored =
+              item?.id !== undefined && item?.id !== null
+                ? storedItemsById.get(String(item.id))
+                : undefined;
+            return isKitchenItem(stored ?? item) && isKotItemPending(item?.status);
+          });
       if (order && kotSourceItems.length === 0) {
         return res.json({ success: true, skipped: true, warnings: [] });
       }
@@ -1570,6 +1576,7 @@ router.post(
       }
       order.show_large_order_number =
         tenantSettingValue(db, 'bill_show_large_order_number') !== 'false';
+      order.kot_items_only = fullOrder;
 
       // Specific station prints one ticket; unassigned item overrides route by station.
       let success = true;
@@ -1577,8 +1584,8 @@ router.post(
       let failure: Awaited<ReturnType<typeof printKOTDetailed>> | null = null;
       let failedPrinter: any = printer;
 
-      if (stationName) {
-        const station = stationName || 'Kitchen';
+      if (stationName || fullOrder) {
+        const station = stationName || '';
         if (kotSourceItems.length > 0) {
           const result = await printKOTDetailed(
             order,

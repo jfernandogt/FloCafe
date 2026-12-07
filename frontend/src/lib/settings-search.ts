@@ -555,6 +555,8 @@ export const SETTINGS_SEARCH_CATALOG: readonly SettingsSearchEntry[] = [
     extraKeys: [
       'autoPrintKot',
       'autoPrintKotHint',
+      'kotItemsOnly',
+      'kotItemsOnlyHint',
       'autoPrintBill',
       'autoPrintBillHint',
       'printKotOnPlace',
