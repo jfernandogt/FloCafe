@@ -73,6 +73,8 @@ export interface PosSettingsState {
   printerEnabled: boolean;
   printerPrintMode: PrinterPrintMode;
   autoPrintKot: boolean;
+  /** Kitchen tickets list only the order type, notes and items. */
+  kotItemsOnly: boolean;
   autoPrintBill: boolean;
   whatsappShareEnabled: boolean;
   // Web print settings
@@ -123,6 +125,7 @@ export interface PosSettingsState {
   setPrinterEnabled: (enabled: boolean) => void;
   setPrinterPrintMode: (mode: PrinterPrintMode) => void;
   setAutoPrintKot: (enabled: boolean) => void;
+  setKotItemsOnly: (enabled: boolean) => void;
   setAutoPrintBill: (enabled: boolean) => void;
   setWhatsappShareEnabled: (enabled: boolean) => void;
   setDefaultPrintMode: (mode: 'thermal' | 'web') => void;
@@ -182,6 +185,7 @@ export interface ReceiptSettingsHydrationData {
   billShowTableNumber?: boolean | string | null;
   bill_show_large_order_number?: boolean | string | null;
   billShowLargeOrderNumber?: boolean | string | null;
+  kot_items_only?: boolean | string | null;
   receipt_logo?: string | null;
   receiptLogo?: string | null;
   receipt_logo_raster?: string | null;
@@ -218,6 +222,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
       printerEnabled: false,
       printerPrintMode: 'escpos',
       autoPrintKot: false,
+      kotItemsOnly: false,
       autoPrintBill: false,
       whatsappShareEnabled: true,
       // Web print defaults
@@ -266,6 +271,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
       setPrinterEnabled: (enabled) => set({ printerEnabled: enabled }),
       setPrinterPrintMode: (mode) => set({ printerPrintMode: mode }),
       setAutoPrintKot: (enabled) => set({ autoPrintKot: enabled }),
+      setKotItemsOnly: (enabled) => set({ kotItemsOnly: enabled }),
       setAutoPrintBill: (enabled) => set({ autoPrintBill: enabled }),
       setWhatsappShareEnabled: (enabled) => set({ whatsappShareEnabled: enabled }),
       setDefaultPrintMode: (mode) => set({ defaultPrintMode: mode }),
@@ -350,6 +356,9 @@ export const usePosSettingsStore = create<PosSettingsState>()(
           if (showLargeOrderNum !== undefined && showLargeOrderNum !== null) {
             updates.billShowLargeOrderNumber =
               showLargeOrderNum !== false && showLargeOrderNum !== 'false';
+          }
+          if (d.kot_items_only !== undefined && d.kot_items_only !== null) {
+            updates.kotItemsOnly = d.kot_items_only === true || d.kot_items_only === 'true';
           }
           const logo = d.receipt_logo ?? d.receiptLogo;
           if (logo !== undefined) {

@@ -52,7 +52,7 @@ import {
 } from '@print/text-size';
 import { columnsForConfiguredPrinter } from '@print/width';
 import { isKotItemPending } from '@print/document';
-import { isKitchenItem } from '@shared/order-item-status';
+import { isKitchenItem, isTerminalItemStatus } from '@shared/order-item-status';
 import {
   ensureReceiptSettingsLoaded,
   PrintCancelledOnTenantChangeError,
@@ -280,7 +280,11 @@ interface PrinterState {
     tenant: ReceiptTenant,
     opts?: TaxBillOptions,
   ) => Promise<PrintWarning[]>;
-  printKot: (order: Order, opts?: KotOptions & { items?: OrderItem[] }) => Promise<PrintWarning[]>;
+  /** `fullOrder` prints every active line of the order on one ticket, ready or not. */
+  printKot: (
+    order: Order,
+    opts?: KotOptions & { items?: OrderItem[]; fullOrder?: boolean },
+  ) => Promise<PrintWarning[]>;
   printDeliverySlip: (
     order: Order,
     contact: DeliverySlipContact,
@@ -912,9 +916,16 @@ export const usePrinterStore = create<PrinterState>()(
           set({ lastError: err.message });
           throw err;
         }
+        const fullOrder = opts?.fullOrder === true;
         const candidateItems = opts?.items ?? order.items;
+        // A full-order ticket lists ready and served lines too, so they are
+        // presented as pending to the encoders that skip finished lines.
         const eligibleKotItems = Array.isArray(candidateItems)
-          ? candidateItems.filter((item) => isKitchenItem(item) && isKotItemPending(item?.status))
+          ? fullOrder
+            ? candidateItems
+                .filter((item) => !isTerminalItemStatus(item?.status))
+                .map((item) => ({ ...item, status: 'pending' as OrderItem['status'] }))
+            : candidateItems.filter((item) => isKitchenItem(item) && isKotItemPending(item?.status))
           : undefined;
         if (eligibleKotItems && eligibleKotItems.length === 0) {
           return [];
@@ -929,6 +940,7 @@ export const usePrinterStore = create<PrinterState>()(
                   orderId: order.id,
                   items: eligibleKotItems,
                   stationName: opts?.stationName,
+                  fullOrder,
                   useUnicode: printerUseUnicode,
                   arabicShaping: printerArabicShaping,
                   showLargeOrderNumber: opts?.showLargeOrderNumber ?? billShowLargeOrderNumber,
@@ -956,6 +968,7 @@ export const usePrinterStore = create<PrinterState>()(
           }
           throwIfTenantChanged();
           const hydratedLargeOrderNumber = usePosSettingsStore.getState().billShowLargeOrderNumber;
+          const itemsOnly = fullOrder || usePosSettingsStore.getState().kotItemsOnly;
 
           const orderForPrint = eligibleKotItems ? { ...order, items: eligibleKotItems } : order;
           const activeTextSize = resolveActivePrinterTextSize(get(), opts?.capabilities?.textSize);
@@ -1013,6 +1026,7 @@ export const usePrinterStore = create<PrinterState>()(
                 language: kotLanguage,
                 timezone: tenantTimezone ?? opts?.timezone,
                 showLargeOrderNumber: opts?.showLargeOrderNumber ?? hydratedLargeOrderNumber,
+                itemsOnly,
                 capabilities: useRaster
                   ? nativeFallbackCapabilities(webusbCapabilities)
                   : webusbCapabilities,
@@ -1035,6 +1049,7 @@ export const usePrinterStore = create<PrinterState>()(
                     columns: layoutColumnsForTextSize(kotColumns, rasterKotTextSize),
                     language: kotLanguage,
                     showLargeOrderNumber: opts?.showLargeOrderNumber ?? hydratedLargeOrderNumber,
+                    itemsOnly,
                     ...((tenantTimezone ?? opts?.timezone)
                       ? { timezone: tenantTimezone ?? opts?.timezone }
                       : {}),
@@ -1121,6 +1136,7 @@ export const usePrinterStore = create<PrinterState>()(
             stationName: opts?.stationName ?? 'Kitchen',
             timezone: tenantTimezone ?? opts?.timezone,
             showLargeOrderNumber: opts?.showLargeOrderNumber ?? hydratedLargeOrderNumber,
+            itemsOnly,
           });
           await printerService.printViaBrowser(html, paperWidth);
           throwIfTenantChanged();

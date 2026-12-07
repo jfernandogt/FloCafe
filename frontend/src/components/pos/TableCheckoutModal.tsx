@@ -1,7 +1,16 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, ShoppingCart, Users, Printer, Loader2, ArrowRightLeft, Pencil } from 'lucide-react';
+import {
+  X,
+  ShoppingCart,
+  Users,
+  Printer,
+  Loader2,
+  ArrowRightLeft,
+  Pencil,
+  ChefHat,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import TaxBreakdown from '@/components/pos/TaxBreakdown';
 import api from '@/lib/api';
@@ -11,6 +20,13 @@ import toast from 'react-hot-toast';
 import type { Table, Order, Bill, OrderItem } from '@/lib/types';
 import { SplitCheckModal } from '@/components/pos/SplitCheckModal';
 import { useAuthStore } from '@/store/auth';
+import { isPrintCancelledOnTenantChangeError, usePrinterStore } from '@/hooks/usePrinter';
+import { showPrintWarningsToast } from '@/lib/printer/warnings-toast';
+import {
+  formatKotErrorToast,
+  extractPrinterErrorMessage,
+  extractPrintErrorToastOptions,
+} from '@/lib/printer/warnings';
 import { tenantCan } from '@/lib/permissions';
 import MoveTableModal from '@/components/tables/MoveTableModal';
 import EditOrderItemModal from '@/components/orders/EditOrderItemModal';
@@ -90,6 +106,8 @@ export default function TableCheckoutModal({
   const [guestSplitOffered, setGuestSplitOffered] = useState(false);
   const [printAfterSplit, setPrintAfterSplit] = useState(false);
   const [printingBill, setPrintingBill] = useState(false);
+  const [printingComanda, setPrintingComanda] = useState(false);
+  const printKot = usePrinterStore((state) => state.printKot);
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [moveTableBusy, setMoveTableBusy] = useState(false);
   const moveTableBusyRef = useRef(false);
@@ -117,6 +135,7 @@ export default function TableCheckoutModal({
         closingTable ||
         closingTableRef.current ||
         printingBill ||
+        printingComanda ||
         splitCheckSaving ||
         moveTableBusy ||
         moveTableBusyRef.current ||
@@ -334,6 +353,36 @@ export default function TableCheckoutModal({
     }
   };
 
+  const handlePrintComanda = async () => {
+    if (!order || printingComanda) return;
+    setPrintingComanda(true);
+    try {
+      let currentOrder: Order;
+      try {
+        const { data } = await api.get(`/orders/${order.id}`);
+        currentOrder = data.order as Order;
+      } catch {
+        toast.error(t('loadOrderFailed'));
+        return;
+      }
+      setOrder(currentOrder);
+      const printWarnings = await printKot(currentOrder, { fullOrder: true });
+      showPrintWarningsToast(printWarnings);
+    } catch (err) {
+      if (!isPrintCancelledOnTenantChangeError(err)) {
+        toast.error(
+          formatKotErrorToast(
+            extractPrinterErrorMessage(err),
+            t('kotPrintFailed'),
+            extractPrintErrorToastOptions(err),
+          ),
+        );
+      }
+    } finally {
+      setPrintingComanda(false);
+    }
+  };
+
   const handleSplitCheck = async (sourceBill?: Bill, printAfter = false) => {
     if (!order) return;
     setGenerating(true);
@@ -428,14 +477,32 @@ export default function TableCheckoutModal({
       {tReceipt('printBill')}
     </Button>
   ) : null;
+  const showPrintComandaButton = activeItems.length > 0;
+  const printComandaButton = showPrintComandaButton ? (
+    <Button
+      variant="outline"
+      onClick={handlePrintComanda}
+      disabled={generating || printingComanda || closingTable}
+      className="rounded-xl bg-card font-medium dark:border-white/10"
+    >
+      {printingComanda ? (
+        <Loader2 size={15} className="animate-spin me-1.5" />
+      ) : (
+        <ChefHat size={15} className="me-1.5" />
+      )}
+      {t('printComanda')}
+    </Button>
+  ) : null;
   const gridColsClass: Record<number, string> = {
     1: 'grid-cols-1',
     2: 'grid-cols-2',
     3: 'grid-cols-3',
+    4: 'grid-cols-2',
   };
-  const checkoutActionCount = (canAddItems ? 1 : 0) + (showPrintBillButton ? 1 : 0) + 1;
-  const closeTableActionCount = (showPrintBillButton ? 1 : 0) + (canCloseTable ? 1 : 0);
-  const nonPayableActionCount = (showPrintBillButton ? 1 : 0) + 1;
+  const printActionCount = (showPrintBillButton ? 1 : 0) + (showPrintComandaButton ? 1 : 0);
+  const checkoutActionCount = (canAddItems ? 1 : 0) + printActionCount + 1;
+  const closeTableActionCount = printActionCount + (canCloseTable ? 1 : 0);
+  const nonPayableActionCount = printActionCount + 1;
   const headerChips: CheckoutHeaderChipItem[] = [
     { key: 'order', label: t('orderNumber', { number: order.order_number }) },
     ...(order.bill?.bill_number
@@ -684,6 +751,7 @@ export default function TableCheckoutModal({
                 {closeTableActionCount > 0 && (
                   <div className={`grid ${gridColsClass[closeTableActionCount]} gap-2`}>
                     {printBillButton}
+                    {printComandaButton}
                     {canCloseTable && (
                       <Button
                         onClick={handleCloseTable}
@@ -706,6 +774,7 @@ export default function TableCheckoutModal({
             ) : !canCheckout ? (
               <div className={`grid ${gridColsClass[nonPayableActionCount]} gap-2`}>
                 {printBillButton}
+                {printComandaButton}
                 <Button
                   variant="outline"
                   onClick={() => dismissHandlerRef.current()}
@@ -764,6 +833,7 @@ export default function TableCheckoutModal({
                   </Button>
                 )}
                 {printBillButton}
+                {printComandaButton}
                 <Button
                   onClick={handleCheckout}
                   disabled={generating || printingBill || closingTable}

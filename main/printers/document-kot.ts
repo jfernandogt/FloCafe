@@ -51,6 +51,7 @@ export function buildKotPrintData(order: any, items: any[], stationName: string)
     ...(typeof order?.show_large_order_number === 'boolean'
       ? { showLargeOrderNumber: order.show_large_order_number }
       : {}),
+    ...(order?.kot_items_only === true ? { itemsOnly: true } : {}),
     order: {
       orderNumber: String(order?.order_number ?? ''),
       createdAt: String(order?.created_at ?? ''),
@@ -270,6 +271,23 @@ function kotHeaderLines(
     options.capabilities,
   );
 
+  if (header.itemsOnly) {
+    if (orderType) {
+      lines.push(
+        truncateShapedLine(
+          orderType,
+          cols,
+          options.arabicShaping,
+          options.language,
+          options.capabilities,
+        ),
+      );
+      sourceLines?.push(`${labelOf(header.orderType!.label)}: ${header.orderType!.value.text}`);
+      sourceControlLines?.push(lines.at(-1) ?? '');
+    }
+    pushKotOrderNotes(lines, header, options, sourceLines, sourceControlLines);
+    return lines;
+  }
   lines.push(
     '{CENTER}{BOLD}' +
       truncateShapedLine(
@@ -409,6 +427,18 @@ function kotHeaderLines(
   );
   sourceLines?.push(`${labelOf(header.timeLabel)}: ${time}`);
   sourceControlLines?.push(lines.at(-1) ?? '');
+  pushKotOrderNotes(lines, header, options, sourceLines, sourceControlLines);
+  return lines;
+}
+
+function pushKotOrderNotes(
+  lines: string[],
+  header: KotHeaderBlock,
+  options: KotDocumentRenderOptions,
+  sourceLines?: string[],
+  sourceControlLines?: string[],
+): void {
+  const cols = options.columns;
   if (header.orderNotes) {
     const noteLabel = thermalSafeText(
       labelOf(header.orderNotes.label),
@@ -431,7 +461,6 @@ function kotHeaderLines(
       sourceControlLines?.push(lines.at(-1) ?? '');
     });
   }
-  return lines;
 }
 
 function kotItemLines(

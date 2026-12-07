@@ -45,6 +45,8 @@ export interface KotOptions {
   timezone?: string;
   /** Print the Order Number in a large bold callout banner on KOT. Default: true */
   showLargeOrderNumber?: boolean;
+  /** Item-list ticket: only the order type, notes and items are printed. */
+  itemsOnly?: boolean;
   /** Selected thermal text capabilities; defaults to generic ESC/POS safety. */
   capabilities?: ThermalPrinterCapabilities;
 }
@@ -164,12 +166,16 @@ export function buildKotBytes(
   enc.initialize();
   configureEncoderTextSize(enc, textSize);
 
-  // KOT Banner
-  enc.align('center').bold(true);
-  writeKotHeaderText(label('print.kot.banner'), 'KITCHEN ORDER TICKET', { isBanner: true });
-  enc.width(1).height(1).bold(false);
+  const itemsOnly = opts.itemsOnly === true;
 
-  const showLargeOrderNumber = opts.showLargeOrderNumber !== false;
+  // KOT Banner
+  if (!itemsOnly) {
+    enc.align('center').bold(true);
+    writeKotHeaderText(label('print.kot.banner'), 'KITCHEN ORDER TICKET', { isBanner: true });
+    enc.width(1).height(1).bold(false);
+  }
+
+  const showLargeOrderNumber = opts.showLargeOrderNumber !== false && !itemsOnly;
   const cleanOrderNumber = String(order.order_number ?? '')
     .trim()
     .replace(/^#/, '');
@@ -200,7 +206,7 @@ export function buildKotBytes(
 
   // Order details
   enc.align('left').bold(true);
-  if (opts.stationName) {
+  if (opts.stationName && !itemsOnly) {
     const stationName = String(opts.stationName);
     writeKotHeaderText(
       `${label('print.kot.station')}: ${stationName}`,
@@ -208,12 +214,14 @@ export function buildKotBytes(
     );
   }
   const orderNumber = String(order.order_number);
-  writeKotHeaderText(
-    formatOrderNumber(label('pos.orderNumber'), orderNumber),
-    `Order #${thermalSafeMetadataValue(orderNumber, language, arabicShaping, opts.capabilities)}`,
-  );
+  if (!itemsOnly) {
+    writeKotHeaderText(
+      formatOrderNumber(label('pos.orderNumber'), orderNumber),
+      `Order #${thermalSafeMetadataValue(orderNumber, language, arabicShaping, opts.capabilities)}`,
+    );
+  }
 
-  if (order.table) {
+  if (order.table && !itemsOnly) {
     const tableName = String(order.table.name);
     writeKotHeaderText(
       label('pos.tableLabel').replace('{name}', tableName),
@@ -239,7 +247,7 @@ export function buildKotBytes(
     writeKotHeaderText(localizedOrderType, fallbackOrderType);
   }
 
-  if (order.customer) {
+  if (order.customer && !itemsOnly) {
     const customerName = String(order.customer.name);
     writeKotHeaderText(
       `${label('pos.customer')}: ${customerName}`,
@@ -258,7 +266,9 @@ export function buildKotBytes(
     'en-US',
     opts.timezone ? { timeZone: opts.timezone } : undefined,
   );
-  writeKotHeaderText(`${label('print.time')}: ${time}`, `Time: ${fallbackTime}`);
+  if (!itemsOnly) {
+    writeKotHeaderText(`${label('print.time')}: ${time}`, `Time: ${fallbackTime}`);
+  }
 
   const orderShape = order as Order & {
     order_notes?: unknown;
@@ -449,17 +459,19 @@ export function buildKotBytes(
 
   // ── Footer ─────────────────────────────────────────────────────────────────
   thermalRule(enc, 'single', cols, thermalCapabilities);
-  enc.align('center');
-  safePrinterText(
-    enc,
-    `--- ${label('print.kot.end')} ---`,
-    warnings,
-    false,
-    arabicShaping,
-    undefined,
-    cols,
-    language,
-  ).newline();
+  if (!itemsOnly) {
+    enc.align('center');
+    safePrinterText(
+      enc,
+      `--- ${label('print.kot.end')} ---`,
+      warnings,
+      false,
+      arabicShaping,
+      undefined,
+      cols,
+      language,
+    ).newline();
+  }
 
   enc.newline().newline().newline().cut();
 

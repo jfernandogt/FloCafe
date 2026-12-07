@@ -89,6 +89,7 @@ export type PrintingForm = {
   cashDrawerPulseMethods: string[];
   printMethod: 'escpos' | 'browser';
   autoPrintKot: boolean;
+  kotItemsOnly: boolean;
   autoPrintBill: boolean;
   whatsappShareEnabled: boolean;
   printerUseUnicode: boolean;
@@ -1108,6 +1109,26 @@ export function PrintersSettingsTab({
                   if (!canEditPrintingOptions || !kotPrintingEnabledSetting) return;
                   markHydrationTouched('autoPrintKot');
                   setPrintingForm((p) => ({ ...p, autoPrintKot: v }));
+                }}
+              />
+            </div>
+            <div
+              className={`flex items-center justify-between gap-4 ${
+                !kotPrintingEnabledSetting ? 'opacity-50' : ''
+              }`}
+            >
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-foreground">{t('kotItemsOnly')}</p>
+                <p className="text-sm text-muted-foreground">{t('kotItemsOnlyHint')}</p>
+              </div>
+              <Toggle
+                value={printingForm.kotItemsOnly}
+                label={t('kotItemsOnly')}
+                disabled={!canEditPrintingOptions || !kotPrintingEnabledSetting}
+                onChange={(v) => {
+                  if (!canEditPrintingOptions || !kotPrintingEnabledSetting) return;
+                  markHydrationTouched('kotItemsOnly');
+                  setPrintingForm((p) => ({ ...p, kotItemsOnly: v }));
                 }}
               />
             </div>
