@@ -28,7 +28,7 @@ import {
   extractPrintErrorToastOptions,
 } from '@/lib/printer/warnings';
 import { tenantCan } from '@/lib/permissions';
-import { takeawayOrderTitle } from '@/lib/takeaway-orders';
+import { openOrderTitle } from '@/lib/open-orders';
 import MoveTableModal from '@/components/tables/MoveTableModal';
 import EditOrderItemModal from '@/components/orders/EditOrderItemModal';
 import { isTerminalItemStatus } from '../../../../shared/order-item-status';
@@ -45,7 +45,7 @@ import {
 } from './checkout-ui';
 
 interface Props {
-  /** Dine-in check: the table's active order is loaded. Omit and pass `orderId` for a takeaway order. */
+  /** Dine-in check: the table's active order is loaded. Omit and pass `orderId` for a takeaway or delivery order. */
   table?: Table | null;
   orderId?: number | null;
   currency: string;
@@ -469,7 +469,12 @@ export default function TableCheckoutModal({
   const itemEditLocked = isOrderItemEditLocked(order);
   const canAddItems = canCheckout && !itemEditLocked;
   const canCloseTable = isPaidOrder && canUpdateOrderStatus && Boolean(table);
-  const headerTitle = table?.name ?? takeawayOrderTitle(order, t('orderTypeTakeaway'));
+  const headerTitle =
+    table?.name ??
+    openOrderTitle(
+      order,
+      order.type === 'delivery' ? t('orderTypeDelivery') : t('orderTypeTakeaway'),
+    );
   const showPrintBillButton = splitBills.length === 0 && (Boolean(order.bill) || canGenerateBill);
   const printBillButton = showPrintBillButton ? (
     <Button

@@ -39,6 +39,7 @@ import { cartLineUnitPrice, cartVariantUnitPrice } from '@/lib/cart-price';
 import { tenantCan } from '@/lib/permissions';
 import { CartPriceOverrideModal } from '@/components/pos/CartPriceOverrideModal';
 import CustomerSearch from '@/components/pos/CustomerSearch';
+import { isOpenOrderType } from '@/lib/open-orders';
 import { OrderDetailsDrawer } from '@/components/pos/OrderDetailsDrawer';
 import { CHECKOUT_PRIMARY_CTA_CLASS } from './checkout-ui';
 import { calculateAppliedCharges } from '@/lib/charges';
@@ -1093,8 +1094,8 @@ export default function CartPanel({
         data-testid="cart-footer"
         className="px-2.5 py-1 border-t border-border dark:border-border bg-card space-y-1"
       >
-        {!existingOrder && cart.orderType === 'takeaway' && (
-          <div data-testid="cart-takeaway-customer" className="pt-1">
+        {!existingOrder && isOpenOrderType(cart.orderType) && (
+          <div data-testid={`cart-${cart.orderType}-customer`} className="pt-1">
             <CustomerSearch dropUp onModalOpenChange={setCustomerModalOpen} />
           </div>
         )}

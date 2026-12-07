@@ -1325,6 +1325,7 @@
     "printTicket": "Print Ticket",
     "payTicket": "Pay",
     "openTakeawayOrders": "Open takeaway orders",
+    "openDeliveryOrders": "Open delivery orders",
     "paymentQueue": "Payment Queue",
     "paymentQueueRefreshPaused": "Automatic refresh is paused while viewing older tickets.",
     "scanOrEnterTicket": "Scan ticket QR or enter number...",

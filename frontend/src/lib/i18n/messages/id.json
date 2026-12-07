@@ -1325,6 +1325,7 @@
     "printTicket": "Cetak tiket",
     "payTicket": "Bayar",
     "openTakeawayOrders": "Pesanan bawa pulang terbuka",
+    "openDeliveryOrders": "Pesanan antar terbuka",
     "paymentQueue": "Antrean pembayaran",
     "paymentQueueRefreshPaused": "Pembaruan otomatis dijeda saat melihat tiket lama.",
     "scanOrEnterTicket": "Pindai QR tiket atau masukkan nomor...",

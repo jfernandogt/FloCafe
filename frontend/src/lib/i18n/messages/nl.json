@@ -1325,6 +1325,7 @@
     "printTicket": "Bon afdrukken",
     "payTicket": "Betalen",
     "openTakeawayOrders": "Openstaande afhaalbestellingen",
+    "openDeliveryOrders": "Openstaande bezorgbestellingen",
     "paymentQueue": "Betaalwachtrij",
     "paymentQueueRefreshPaused": "Automatisch vernieuwen is gepauzeerd tijdens het bekijken van oudere tickets.",
     "scanOrEnterTicket": "Scan QR-code of voer nummer in...",

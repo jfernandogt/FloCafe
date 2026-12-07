@@ -1325,6 +1325,7 @@
     "printTicket": "طباعة التذكرة",
     "payTicket": "دفع",
     "openTakeawayOrders": "طلبات سفري مفتوحة",
+    "openDeliveryOrders": "طلبات توصيل مفتوحة",
     "paymentQueue": "قائمة انتظار الدفع",
     "paymentQueueRefreshPaused": "التحديث التلقائي متوقف أثناء عرض التذاكر الأقدم.",
     "scanOrEnterTicket": "امسح رمز التذكرة أو أدخل الرقم...",

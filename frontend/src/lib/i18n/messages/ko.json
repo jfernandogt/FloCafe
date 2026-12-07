@@ -1325,6 +1325,7 @@
     "printTicket": "티켓 출력",
     "payTicket": "결제",
     "openTakeawayOrders": "진행 중인 포장 주문",
+    "openDeliveryOrders": "진행 중인 배달 주문",
     "paymentQueue": "결제 대기 목록",
     "paymentQueueRefreshPaused": "이전 티켓을 보는 동안 자동 새로고침이 일시 중지됩니다.",
     "scanOrEnterTicket": "티켓 QR 스캔 또는 번호 입력...",
