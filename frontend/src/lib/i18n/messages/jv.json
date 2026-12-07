@@ -1325,6 +1325,7 @@
     "printTicket": "Cetak tiket",
     "payTicket": "Mbayar",
     "openTakeawayOrders": "Pesenan bungkus sing isih mbukak",
+    "openDeliveryOrders": "Pesenan kirim sing isih mbukak",
     "paymentQueue": "Antrian pambayaran",
     "paymentQueueRefreshPaused": "Panganyaran otomatis dilerenake nalika ndeleng tiket lawas.",
     "scanOrEnterTicket": "Pindhai QR tiket utawa lebokake nomer...",

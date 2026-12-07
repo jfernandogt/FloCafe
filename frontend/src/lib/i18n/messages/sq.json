@@ -1325,6 +1325,7 @@
     "printTicket": "Printo biletën",
     "payTicket": "Paguaj",
     "openTakeawayOrders": "Porosi për të marrë me vete të hapura",
+    "openDeliveryOrders": "Porosi me dërgesë të hapura",
     "paymentQueue": "Radha e pagesave",
     "paymentQueueRefreshPaused": "Përditësimi automatik është ndalur gjatë shikimit të biletave më të vjetra.",
     "scanOrEnterTicket": "Skano kodin QR ose shkruaj numrin...",

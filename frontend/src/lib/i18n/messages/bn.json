@@ -1325,6 +1325,7 @@
     "printTicket": "টিকিট প্রিন্ট করুন",
     "payTicket": "পরিশোধ করুন",
     "openTakeawayOrders": "খোলা টেকঅ্যাওয়ে অর্ডার",
+    "openDeliveryOrders": "খোলা ডেলিভারি অর্ডার",
     "paymentQueue": "পেমেন্ট সারি",
     "paymentQueueRefreshPaused": "পুরোনো টিকিট দেখার সময় স্বয়ংক্রিয় রিফ্রেশ বন্ধ থাকে।",
     "scanOrEnterTicket": "টিকিট কিউআর স্ক্যান করুন বা নম্বর লিখুন...",

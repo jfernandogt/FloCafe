@@ -1325,6 +1325,7 @@
     "printTicket": "Imprimir ticket",
     "payTicket": "Pagar",
     "openTakeawayOrders": "Pedidos para viagem em aberto",
+    "openDeliveryOrders": "Pedidos de entrega em aberto",
     "paymentQueue": "Fila de pagamentos",
     "paymentQueueRefreshPaused": "A atualização automática fica pausada ao visualizar tickets antigos.",
     "scanOrEnterTicket": "Escanear QR ou digitar número...",

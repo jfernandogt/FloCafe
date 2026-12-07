@@ -37,9 +37,9 @@ import PrepaidCheckoutModal, {
   type PrepaidDiscount,
 } from '@/components/pos/PrepaidCheckoutModal';
 import PosTopbar from '@/components/pos/PosTopbar';
-import TakeawayOrderPickerModal from '@/components/pos/TakeawayOrderPickerModal';
-import { takeawayOrderTitle } from '@/lib/takeaway-orders';
-import { useOpenTakeawayOrders } from '@/hooks/useOpenTakeawayOrders';
+import OpenOrderPickerModal from '@/components/pos/OpenOrderPickerModal';
+import { isOpenOrderType, openOrderTitle } from '@/lib/open-orders';
+import { useOpenOrders } from '@/hooks/useOpenOrders';
 import ScheduledOrdersDrawer from '@/components/pos/ScheduledOrdersDrawer';
 import { PaymentQueueDrawer } from '@/components/pos/PaymentQueueDrawer';
 import { PaymentTicketConfirmationModal } from '@/components/pos/PaymentTicketConfirmationModal';
@@ -401,9 +401,9 @@ export default function POSPage() {
   const [cardTransactionIdRequired, setCardTransactionIdRequired] = useState(false);
   const [showKeyboardShortcutsModal, setShowKeyboardShortcutsModal] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
-  const [openTakeawayRefreshKey, setOpenTakeawayRefreshKey] = useState(0);
-  const [showTakeawayPicker, setShowTakeawayPicker] = useState(false);
-  const [checkoutTakeawayOrderId, setCheckoutTakeawayOrderId] = useState<number | null>(null);
+  const [openOrdersRefreshKey, setOpenOrdersRefreshKey] = useState(0);
+  const [showOpenOrdersPicker, setShowOpenOrdersPicker] = useState(false);
+  const [checkoutOpenOrderId, setCheckoutOpenOrderId] = useState<number | null>(null);
   const [storeTimezone, setStoreTimezone] = useState<string>(currentTenant?.timezone || 'UTC');
   const [scheduledOrders, setScheduledOrders] = useState<Order[]>([]);
   const [nextScheduledCursor, setNextScheduledCursor] = useState<string | null>(null);
@@ -580,8 +580,8 @@ export default function POSPage() {
     setCheckoutOverridePin(undefined);
     setPaymentBill(null);
     setCheckoutTable(null);
-    setCheckoutTakeawayOrderId(null);
-    setShowTakeawayPicker(false);
+    setCheckoutOpenOrderId(null);
+    setShowOpenOrdersPicker(false);
     setPendingOrder(null);
     setShowPrepaidCheckout(false);
     setPrepaidModalAttempt(null);
@@ -1534,7 +1534,7 @@ export default function POSPage() {
   };
 
   const refreshTables = async () => {
-    setOpenTakeawayRefreshKey((k) => k + 1);
+    setOpenOrdersRefreshKey((k) => k + 1);
     if (!isRestaurant || !tablesRequired) return;
     try {
       const { data } = await api.get('/tables?active=1&include_items=1');
@@ -1545,9 +1545,13 @@ export default function POSPage() {
   };
 
   const canReadOrders = tenantCan(currentTenant, 'orders.read');
-  const openTakeawayEnabled =
-    canReadOrders && !isPrepaidBilling(billingType, serviceModel, 'takeaway');
-  const openTakeawayOrders = useOpenTakeawayOrders(openTakeawayEnabled, openTakeawayRefreshKey);
+  const openOrdersType =
+    canReadOrders &&
+    isOpenOrderType(cart.orderType) &&
+    !isPrepaidBilling(billingType, serviceModel, cart.orderType)
+      ? cart.orderType
+      : null;
+  const openOrders = useOpenOrders(openOrdersType, openOrdersRefreshKey);
   const [syncedCanReadOrders, setSyncedCanReadOrders] = useState(canReadOrders);
   if (syncedCanReadOrders !== canReadOrders) {
     setSyncedCanReadOrders(canReadOrders);
@@ -2118,8 +2122,8 @@ export default function POSPage() {
     !!addonProduct ||
     !!editingCartItem ||
     !!checkoutTable ||
-    checkoutTakeawayOrderId !== null ||
-    showTakeawayPicker ||
+    checkoutOpenOrderId !== null ||
+    showOpenOrdersPicker ||
     !!paymentBill ||
     showCustomerPrompt ||
     customerModalOpen ||
@@ -3866,7 +3870,7 @@ export default function POSPage() {
       }
       clearCartKeepingOrderType();
       setCheckoutTable(null);
-      setCheckoutTakeawayOrderId(null);
+      setCheckoutOpenOrderId(null);
       refreshTables();
     } catch (error) {
       if (!isSessionCurrent()) return;
@@ -4154,16 +4158,16 @@ export default function POSPage() {
           setPaymentBill(null);
           return true;
         }
-        if (checkoutTable || checkoutTakeawayOrderId !== null) {
+        if (checkoutTable || checkoutOpenOrderId !== null) {
           if (tableCheckoutDismissRef.current) {
             return tableCheckoutDismissRef.current();
           }
           setCheckoutTable(null);
-          setCheckoutTakeawayOrderId(null);
+          setCheckoutOpenOrderId(null);
           return true;
         }
-        if (showTakeawayPicker) {
-          setShowTakeawayPicker(false);
+        if (showOpenOrdersPicker) {
+          setShowOpenOrdersPicker(false);
           return true;
         }
         if (refundModalTarget) {
@@ -4622,14 +4626,14 @@ export default function POSPage() {
         paymentQueueCount={paymentQueueCount}
         paymentQueueBlockedCount={paymentQueueBlockedCount}
         onShowPaymentQueue={() => setShowPaymentQueue(true)}
-        showTakeawayButton={openTakeawayEnabled && cart.orderType === 'takeaway'}
-        takeawayOrderCount={openTakeawayOrders.length}
-        takeawayActiveLabel={
-          pendingOrder?.type === 'takeaway'
-            ? takeawayOrderTitle(pendingOrder, `#${pendingOrder.order_number}`)
+        openOrdersType={openOrdersType}
+        openOrderCount={openOrders.length}
+        openOrderActiveLabel={
+          openOrdersType && pendingOrder?.type === openOrdersType
+            ? openOrderTitle(pendingOrder, `#${pendingOrder.order_number}`)
             : null
         }
-        onShowTakeawayPicker={() => setShowTakeawayPicker(true)}
+        onShowOpenOrdersPicker={() => setShowOpenOrdersPicker(true)}
         onShowScheduledOrders={() => {
           void refreshScheduledOrders();
           api
@@ -4746,30 +4750,31 @@ export default function POSPage() {
         />
       )}
 
-      {showTakeawayPicker && (
-        <TakeawayOrderPickerModal
-          orders={openTakeawayOrders}
+      {showOpenOrdersPicker && openOrdersType && (
+        <OpenOrderPickerModal
+          orderType={openOrdersType}
+          orders={openOrders}
           activeOrderId={pendingOrder ? Number(pendingOrder.id) : null}
           onSelect={(order) => {
-            setShowTakeawayPicker(false);
-            setCheckoutTakeawayOrderId(Number(order.id));
+            setShowOpenOrdersPicker(false);
+            setCheckoutOpenOrderId(Number(order.id));
           }}
-          onClose={() => setShowTakeawayPicker(false)}
+          onClose={() => setShowOpenOrdersPicker(false)}
         />
       )}
 
-      {(checkoutTable || checkoutTakeawayOrderId !== null) && (
+      {(checkoutTable || checkoutOpenOrderId !== null) && (
         <TableCheckoutModal
-          key={checkoutTable ? `table-${checkoutTable.id}` : `takeaway-${checkoutTakeawayOrderId}`}
+          key={checkoutTable ? `table-${checkoutTable.id}` : `order-${checkoutOpenOrderId}`}
           table={checkoutTable}
-          orderId={checkoutTable ? null : checkoutTakeawayOrderId}
+          orderId={checkoutTable ? null : checkoutOpenOrderId}
           tables={tables}
           currency={currency}
           cartItemCount={cart.itemCount()}
           onRegisterDismissHandler={registerTableCheckoutDismiss}
           onClose={() => {
             setCheckoutTable(null);
-            setCheckoutTakeawayOrderId(null);
+            setCheckoutOpenOrderId(null);
             refreshTables();
           }}
           onAddItems={(table, order) => {
@@ -4777,7 +4782,7 @@ export default function POSPage() {
               handleAddItemsToOrder(table, order);
               return;
             }
-            setCheckoutTakeawayOrderId(null);
+            setCheckoutOpenOrderId(null);
             handleAddItemsToScheduledOrder(order);
           }}
           onPrintBill={handleModalPrintBill}
@@ -4785,17 +4790,17 @@ export default function POSPage() {
           canGenerateBill={tenantCan(currentTenant, 'bills.generate')}
           canReadBills={tenantCan(currentTenant, 'bills.read')}
           onPayment={(bill, overridePin) => {
-            if (!checkoutTable && checkoutTakeawayOrderId === null) return;
+            if (!checkoutTable && checkoutOpenOrderId === null) return;
             if (pendingOrder && Number(pendingOrder.id) === Number(bill.order_id)) {
               setPendingOrder(null);
             }
             setCheckoutTable(null);
-            setCheckoutTakeawayOrderId(null);
+            setCheckoutOpenOrderId(null);
             setPaymentBill(bill);
             setCheckoutOverridePin(overridePin);
           }}
           onAddCartToOrder={(table, order) => {
-            if (!checkoutTable && checkoutTakeawayOrderId === null) return;
+            if (!checkoutTable && checkoutOpenOrderId === null) return;
             handleAddCartToOrder(table, order);
           }}
           onOrderMoved={({ sourceTable, targetTable }) => {

@@ -1325,6 +1325,7 @@
     "printTicket": "列印單據",
     "payTicket": "結帳",
     "openTakeawayOrders": "未結外帶訂單",
+    "openDeliveryOrders": "未結外送訂單",
     "paymentQueue": "待結帳佇列",
     "paymentQueueRefreshPaused": "檢視較早的票據時，自動重新整理已暫停。",
     "scanOrEnterTicket": "掃描單據 QR 碼或輸入號碼...",

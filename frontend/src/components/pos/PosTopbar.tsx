@@ -15,6 +15,7 @@ import {
   Lock,
   Printer,
   Store,
+  Truck,
   UtensilsCrossed,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Product, Counter } from '@/lib/types';
+import type { OpenOrderType } from '@/lib/open-orders';
 import { useTranslations } from 'use-intl';
 import { useAuthStore } from '@/store/auth';
 
@@ -56,10 +58,11 @@ interface Props {
   paymentQueueCount?: number;
   paymentQueueBlockedCount?: number;
   onShowPaymentQueue?: () => void;
-  showTakeawayButton?: boolean;
-  takeawayOrderCount?: number;
-  takeawayActiveLabel?: string | null;
-  onShowTakeawayPicker?: () => void;
+  /** Order type whose open orders the top-bar button lists; null hides the button. */
+  openOrdersType?: OpenOrderType | null;
+  openOrderCount?: number;
+  openOrderActiveLabel?: string | null;
+  onShowOpenOrdersPicker?: () => void;
 }
 
 export default function PosTopbar({
@@ -91,16 +94,19 @@ export default function PosTopbar({
   paymentQueueCount = 0,
   paymentQueueBlockedCount = 0,
   onShowPaymentQueue,
-  showTakeawayButton = false,
-  takeawayOrderCount = 0,
-  takeawayActiveLabel = null,
-  onShowTakeawayPicker,
+  openOrdersType = null,
+  openOrderCount = 0,
+  openOrderActiveLabel = null,
+  onShowOpenOrdersPicker,
 }: Props) {
   const t = useTranslations('pos');
   const tSettings = useTranslations('settings');
   const tDashboard = useTranslations('dashboard');
   const tProducts = useTranslations('products');
   const lock = useAuthStore((s) => s.lock);
+  const openOrdersLabel =
+    openOrdersType === 'delivery' ? t('openDeliveryOrders') : t('openTakeawayOrders');
+  const OpenOrdersIcon = openOrdersType === 'delivery' ? Truck : Package;
 
   return (
     // Identity/search first, the action buttons end-aligned next to it, and the
@@ -112,23 +118,29 @@ export default function PosTopbar({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {showTakeawayButton && onShowTakeawayPicker && (
+          {openOrdersType && onShowOpenOrdersPicker && (
             <button
               type="button"
-              onClick={onShowTakeawayPicker}
-              data-testid="pos-takeaway-orders-button"
+              onClick={onShowOpenOrdersPicker}
+              data-testid={`pos-${openOrdersType}-orders-button`}
               className="touch-target shrink-0 gap-2 rounded-lg border border-border bg-card ps-1.5 pe-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted whitespace-nowrap"
-              title={t('openTakeawayOrders')}
-              aria-label={t('openTakeawayOrders')}
+              title={openOrdersLabel}
+              aria-label={openOrdersLabel}
             >
-              <span className="flex size-8 items-center justify-center rounded-md bg-sky-500 text-white">
-                <Package size={16} />
+              <span
+                className={`flex size-8 items-center justify-center rounded-md text-white ${
+                  openOrdersType === 'delivery' ? 'bg-orange-500' : 'bg-sky-500'
+                }`}
+              >
+                <OpenOrdersIcon size={16} />
               </span>
-              {takeawayActiveLabel ? (
-                <span className="max-w-36 truncate text-base font-bold">{takeawayActiveLabel}</span>
+              {openOrderActiveLabel ? (
+                <span className="max-w-36 truncate text-base font-bold">
+                  {openOrderActiveLabel}
+                </span>
               ) : (
                 <span className="text-base font-bold tabular-nums">
-                  {takeawayOrderCount > 0 ? takeawayOrderCount : '—'}
+                  {openOrderCount > 0 ? openOrderCount : '—'}
                 </span>
               )}
             </button>

@@ -1325,6 +1325,7 @@
     "printTicket": "Fişi yazdır",
     "payTicket": "Öde",
     "openTakeawayOrders": "Açık paket siparişler",
+    "openDeliveryOrders": "Açık teslimat siparişleri",
     "paymentQueue": "Ödeme kuyruğu",
     "paymentQueueRefreshPaused": "Eski fişler görüntülenirken otomatik yenileme duraklatılır.",
     "scanOrEnterTicket": "Karekod okutun veya numara girin...",

@@ -1325,6 +1325,7 @@
     "printTicket": "Ticket drucken",
     "payTicket": "Bezahlen",
     "openTakeawayOrders": "Offene Abholbestellungen",
+    "openDeliveryOrders": "Offene Lieferbestellungen",
     "paymentQueue": "Zahlungswarteschlange",
     "paymentQueueRefreshPaused": "Die automatische Aktualisierung ist beim Anzeigen älterer Tickets pausiert.",
     "scanOrEnterTicket": "Ticket-QR scannen oder Nummer eingeben...",

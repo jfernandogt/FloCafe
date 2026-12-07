@@ -1325,6 +1325,7 @@
     "printTicket": "Печать талона",
     "payTicket": "Оплатить",
     "openTakeawayOrders": "Открытые заказы навынос",
+    "openDeliveryOrders": "Открытые заказы на доставку",
     "paymentQueue": "Очередь оплаты",
     "paymentQueueRefreshPaused": "Автообновление приостановлено при просмотре старых заказов.",
     "scanOrEnterTicket": "Сканируйте QR или введите номер...",
