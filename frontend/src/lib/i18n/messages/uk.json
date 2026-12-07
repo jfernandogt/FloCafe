@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Передачу заблоковано",
     "printTicket": "Надрукувати талон",
     "payTicket": "Оплатити",
+    "openTakeawayOrders": "Відкриті замовлення на виніс",
     "paymentQueue": "Черга оплати",
     "paymentQueueRefreshPaused": "Автоматичне оновлення призупинено під час перегляду старіших талонів.",
     "scanOrEnterTicket": "Скануйте QR талона або введіть номер...",

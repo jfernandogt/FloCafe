@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "出单受阻",
     "printTicket": "打印小票",
     "payTicket": "结账",
+    "openTakeawayOrders": "未结外带订单",
     "paymentQueue": "待结账队列",
     "paymentQueueRefreshPaused": "查看较早的票据时，自动刷新已暂停。",
     "scanOrEnterTicket": "扫描小票二维码或输入编号...",

@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "Rilascio bloccato",
     "printTicket": "Stampa ticket",
     "payTicket": "Paga",
+    "openTakeawayOrders": "Ordini da asporto aperti",
     "paymentQueue": "Coda pagamenti",
     "paymentQueueRefreshPaused": "L’aggiornamento automatico è sospeso durante la visualizzazione dei ticket precedenti.",
     "scanOrEnterTicket": "Scansiona QR o inserisci numero...",

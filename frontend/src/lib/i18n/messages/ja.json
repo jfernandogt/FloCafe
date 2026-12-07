@@ -1324,6 +1324,7 @@
     "releaseBlockedTitle": "厨房送信が保留されています",
     "printTicket": "伝票を印刷",
     "payTicket": "会計",
+    "openTakeawayOrders": "未会計のテイクアウト注文",
     "paymentQueue": "会計待ち一覧",
     "paymentQueueRefreshPaused": "古いチケットを表示している間、自動更新は一時停止します。",
     "scanOrEnterTicket": "QRコードをスキャンするか番号を入力...",
