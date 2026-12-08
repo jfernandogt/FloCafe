@@ -1,6 +1,6 @@
 /**
  * FEL contingency: access numbers, contingency events, the background sweep and the
- * /api/fel contingency and access-range endpoints, against a fake Ainnova server.
+ * /api/fel contingency endpoints, against a fake Ainnova server.
  *
  * Usage: node tests/run-electron-node-test.cjs tests/fel-contingency.test.ts
  */
@@ -61,9 +61,6 @@ const {
 const { activateDemoRuntime, deactivateDemoRuntime } = require('../main/demo/runtime');
 
 const TZ = 'America/Guatemala';
-const FIRST = 100000000;
-const LAST = 100000029;
-
 const fake = {
   mode: 'ok' as 'ok' | 'timeout',
   requests: [] as { headers: Record<string, string>; body: any }[],
@@ -185,8 +182,6 @@ async function main() {
     call('POST', `/api/fel/bills/${billId}/contingency`, body, headers);
   const docOf = (billId: number) =>
     db.prepare('SELECT * FROM fel_documents WHERE bill_id = ? ORDER BY sequence DESC').get(billId);
-  const range = () =>
-    db.prepare('SELECT * FROM fel_access_number_ranges WHERE establecimiento = 2').get();
   const openEvents = () =>
     db.prepare('SELECT * FROM fel_contingency_events WHERE ended_at IS NULL').all() as any[];
   const offline = (on: boolean) => setSetting('offline_mode', on ? 'true' : 'false');
@@ -195,7 +190,7 @@ async function main() {
   const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1100));
 
   try {
-    console.log('\n0. setup: settings, credentials and an access range through the API');
+    console.log('\n0. setup: settings and credentials through the API');
     const creds = await call('PUT', '/api/fel/credentials', {
       basicUser: 'basic-user',
       basicPass: 'BasicPass-1111',
@@ -214,25 +209,8 @@ async function main() {
     });
     assertEqualOrThrow(saved.status, 200, `settings ${why(saved)}`);
     setSetting('fel_enabled_at', sqlTime(3600_000));
-    const noRange = await call('GET', '/api/fel/access-range');
-    assertEqualOrThrow(noRange.status, 200, 'access range readable before it exists');
-    assertEqualOrThrow(noRange.data.range, null, 'no range yet');
-    const badRange = await call('PUT', '/api/fel/access-range', {
-      from: 5,
-      to: 10,
-    });
-    assertEqualOrThrow(badRange.status, 400, 'out-of-bounds range refused');
-    const setRange = await call('PUT', '/api/fel/access-range', {
-      from: FIRST,
-      to: LAST,
-    });
-    assertEqualOrThrow(setRange.status, 200, `range saved ${why(setRange)}`);
-    assertEqualOrThrow(setRange.data.range.total, 30, 'range total');
-    assertEqualOrThrow(setRange.data.range.remaining, 30, 'range remaining');
-    const deniedRange = await call('GET', '/api/fel/access-range', undefined, serverAuth);
-    assertEqualOrThrow(deniedRange.status, 403, 'server cannot read the access range');
 
-    console.log('\n1. contingency assigns sequential numbers and never reuses after void');
+    console.log('\n1. contingency assigns random nine-digit numbers and never reuses after void');
     offline(true);
     const billOld = await paidBill();
     await certify(billOld);
@@ -243,7 +221,8 @@ async function main() {
     const c1 = await contingency(bill1, { motivo: 'Sin internet' });
     assertEqualOrThrow(c1.status, 200, `contingency issued ${why(c1)}`);
     assertEqualOrThrow(c1.data.status, 'pending', 'contingency document stays pending');
-    assertEqualOrThrow(c1.data.numeroAcceso, FIRST, 'first access number');
+    const n1 = c1.data.numeroAcceso;
+    assertOrThrow(n1 >= 100000000 && n1 <= 999999999, 'nine-digit access number');
     const print = c1.data.print;
     assertEqualOrThrow(print.mode, 'contingency', 'contingency print mode');
     assertEqualOrThrow(print.title, 'DOCUMENTO EN CONTINGENCIA', 'contingency title');
@@ -251,7 +230,7 @@ async function main() {
     assertOrThrow(labels.includes('No. de Acceso'), 'access number row');
     assertEqualOrThrow(
       print.rows.find((r: any) => r.label === 'No. de Acceso').value,
-      String(FIRST),
+      String(n1),
       'access number printed',
     );
     assertOrThrow(
@@ -264,14 +243,14 @@ async function main() {
     );
     assertOrThrow(String(print.legend).includes('verificador-integrado'), 'default legend');
     assertOrThrow(
-      print.phrases.includes('Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 56407734'),
+      print.phrases.includes('Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 5640773-4'),
       'certifier',
     );
     assertEqualOrThrow(print.emitter.nit, '1234567K', 'emitter nit');
     const row1 = docOf(bill1);
     assertEqualOrThrow(
       JSON.parse(row1.payload_json).Encabezado.InfoDoc.NumeroAcceso,
-      String(FIRST),
+      String(n1),
       'payload carries NumeroAcceso',
     );
     assertOrThrow(row1.contingency_event_id, 'document linked to an event');
@@ -289,9 +268,10 @@ async function main() {
 
     const bill2 = await paidBill();
     const c2 = await contingency(bill2);
-    assertEqualOrThrow(c2.data.numeroAcceso, FIRST + 1, 'second number without prior certify');
+    const n2 = c2.data.numeroAcceso;
+    assertOrThrow(n2 && n2 !== n1, 'another number without prior certify');
     const c2again = await contingency(bill2);
-    assertEqualOrThrow(c2again.data.numeroAcceso, FIRST + 1, 'repeat call keeps the number');
+    assertEqualOrThrow(c2again.data.numeroAcceso, n2, 'repeat call keeps the number');
     assertEqualOrThrow(openEvents()[0].document_count, 2, 'repeat call is not counted');
     assertEqualOrThrow(openEvents()[0].id, event[0].id, 'event reused');
     assertEqualOrThrow(
@@ -302,7 +282,7 @@ async function main() {
     db.prepare("UPDATE fel_documents SET status = 'voided' WHERE bill_id = ?").run(bill1);
     const bill3 = await paidBill();
     const c3 = await contingency(bill3);
-    assertEqualOrThrow(c3.data.numeroAcceso, FIRST + 2, 'a voided number is never reused');
+    assertOrThrow(![n1, n2].includes(c3.data.numeroAcceso), 'a voided number is never reused');
 
     console.log('\n2. 20 concurrent contingency calls on different bills get 20 distinct numbers');
     const many: number[] = [];
@@ -314,52 +294,7 @@ async function main() {
       'all 20 issued',
     );
     assertEqualOrThrow(new Set(numbers).size, 20, '20 distinct numbers');
-    assertEqualOrThrow(Math.min(...numbers), FIRST + 3, 'continues the sequence');
-    assertEqualOrThrow(Math.max(...numbers), FIRST + 22, 'no gaps');
-    assertEqualOrThrow(range().next_value, FIRST + 23, 'next_value advanced by 20');
 
-    console.log('\n3. lowWarning below 10 %, exhausted range → 409 with nothing consumed');
-    let status = await call('GET', '/api/fel/access-range');
-    assertEqualOrThrow(status.data.range.remaining, 7, '7 remaining');
-    assertEqualOrThrow(status.data.range.lowWarning, false, 'no warning at 7/30');
-    const tail: number[] = [];
-    for (let i = 0; i < 5; i++) tail.push(await paidBill());
-    for (const id of tail) await contingency(id);
-    status = await call('GET', '/api/fel/access-range');
-    assertEqualOrThrow(status.data.range.remaining, 2, '2 remaining');
-    assertEqualOrThrow(status.data.range.lowWarning, true, 'warning at 2/30');
-    const last2 = [await paidBill(), await paidBill()];
-    for (const id of last2) await contingency(id);
-    assertEqualOrThrow(docOf(last2[1]).numero_acceso, LAST, 'last number used');
-    const billX = await paidBill();
-    await certify(billX);
-    const beforeX = docOf(billX);
-    const countBefore = openEvents()[0].document_count;
-    const exhausted = await contingency(billX);
-    assertEqualOrThrow(exhausted.status, 409, 'exhausted range refused');
-    assertEqualOrThrow(exhausted.data.code, 'fel_access_range_exhausted', 'exhausted code');
-    assertEqualOrThrow(range().next_value, LAST + 1, 'next_value unchanged');
-    assertEqualOrThrow(JSON.stringify(docOf(billX)), JSON.stringify(beforeX), 'document unchanged');
-    assertEqualOrThrow(openEvents()[0].document_count, countBefore, 'event count unchanged');
-    const billY = await paidBill();
-    const exhaustedNew = await contingency(billY);
-    assertEqualOrThrow(exhaustedNew.status, 409, 'exhausted for a bill without document');
-    assertEqualOrThrow(docOf(billY), undefined, 'no document created');
-
-    console.log('\n4. a new range above every issued number is accepted');
-    const backwards = await call('PUT', '/api/fel/access-range', {
-      from: FIRST + 5,
-      to: FIRST + 20,
-    });
-    assertEqualOrThrow(backwards.status, 400, 'a range that re-includes issued numbers is refused');
-    const ahead = await call('PUT', '/api/fel/access-range', {
-      from: FIRST + 100,
-      to: FIRST + 199,
-    });
-    assertEqualOrThrow(ahead.status, 200, `range above accepted ${why(ahead)}`);
-    assertEqualOrThrow(range().next_value, FIRST + 100, 'next_value jumps to from');
-    const cx = await contingency(billX);
-    assertEqualOrThrow(cx.data.numeroAcceso, FIRST + 100, 'issues from the new range');
     assertEqualOrThrow(
       openEvents()[0].document_count,
       db
@@ -410,7 +345,7 @@ async function main() {
     );
     fake.requests = [];
     const sweep = await runFelSweep(Date.now());
-    assertOrThrow(sweep.attempted >= 30, `attempted ${sweep.attempted}`);
+    assertOrThrow(sweep.attempted >= 23, `attempted ${sweep.attempted}`);
     assertEqualOrThrow(sweep.certified, sweep.attempted, 'every attempt certified');
     const firstPlain = fake.requests.findIndex((r) => infoDoc(r).NumeroAcceso === '');
     const lastContingency = fake.requests
@@ -421,7 +356,7 @@ async function main() {
       (r) => infoDoc(r).Referencia === `FC-${getInstallationId()}-${bill2}-0`,
     );
     assertOrThrow(sent2, 'bill2 sent with its referencia');
-    assertEqualOrThrow(infoDoc(sent2).NumeroAcceso, String(FIRST + 1), 'NumeroAcceso sent');
+    assertEqualOrThrow(infoDoc(sent2).NumeroAcceso, String(n2), 'NumeroAcceso sent');
     assertEqualOrThrow(infoDoc(sent2).Fecha, issuedFecha, 'contingency keeps its issue date');
     const sentOld = fake.requests.find(
       (r) => infoDoc(r).Referencia === `FC-${getInstallationId()}-${billOld}-0`,
@@ -433,7 +368,7 @@ async function main() {
       'refreshed fecha is stored',
     );
     assertEqualOrThrow(docOf(bill2).status, 'certified', 'bill2 certified');
-    assertEqualOrThrow(docOf(bill2).numero_acceso, FIRST + 1, 'number kept after certify');
+    assertEqualOrThrow(docOf(bill2).numero_acceso, n2, 'number kept after certify');
     const certifiedView = await call('GET', `/api/fel/bills/${bill2}`);
     assertEqualOrThrow(certifiedView.data.print.mode, 'certified', 'reprint uses FEL data');
     assertEqualOrThrow(docOf(bill1).status, 'voided', 'voided document left alone');
@@ -446,7 +381,7 @@ async function main() {
       .prepare('SELECT MIN(certified_at) AS t FROM fel_documents WHERE certified_at > ?')
       .get(closed.started_at).t;
     assertEqualOrThrow(closed.ended_at, firstCertified, 'ended_at is the first certification');
-    assertEqualOrThrow(closed.document_count, 31, 'document_count counts every issuance');
+    assertEqualOrThrow(closed.document_count, 23, 'document_count counts every issuance');
 
     console.log('\n8. stale certifying is resent with the same referencia, one certified row');
     offline(true);
@@ -578,11 +513,19 @@ async function main() {
     fake.requests = [];
     const fixed = await certify(billBad, { receptor: '7654324' });
     assertEqualOrThrow(fixed.data.status, 'certified', 'corrected receiver certifies');
-    assertEqualOrThrow(docOf(billBad).numero_acceso, FIRST + 101, 'access number column kept');
+    assertEqualOrThrow(
+      docOf(billBad).numero_acceso,
+      cBad.data.numeroAcceso,
+      'access number column kept',
+    );
     assertEqualOrThrow(docOf(billBad).referencia, badRow.referencia, 'same referencia');
     assertEqualOrThrow(docOf(billBad).receptor_nit, '7654324', 'new receiver stored');
     assertEqualOrThrow(infoDoc(fake.requests[0]).Referencia, badRow.referencia, 'referencia sent');
-    assertEqualOrThrow(infoDoc(fake.requests[0]).NumeroAcceso, String(FIRST + 101), 'same number');
+    assertEqualOrThrow(
+      infoDoc(fake.requests[0]).NumeroAcceso,
+      String(cBad.data.numeroAcceso),
+      'same number',
+    );
     assertEqualOrThrow(infoDoc(fake.requests[0]).Fecha, localFecha(5 * DAY), 'same issue date');
     await runFelSweep(Date.now());
     assertEqualOrThrow(
@@ -732,23 +675,14 @@ async function main() {
     const sameReceiver = await certify(billLocked, { receptor: 'cf' });
     assertEqualOrThrow(sameReceiver.status, 200, `same receiver is accepted ${why(sameReceiver)}`);
 
-    console.log(
-      '\n17. after a database replacement contingency waits for the range to be confirmed',
-    );
+    console.log('\n17. after a database replacement new documents get a new installation id');
     const billBeforeRestore = await paidBill();
     await certify(billBeforeRestore);
     const referenciaBefore = docOf(billBeforeRestore).referencia;
     const installBefore = getInstallationId();
     db.transaction(() => resetFelAfterDatabaseReplacement(db))();
     assertOrThrow(getInstallationId() !== installBefore, 'installation id regenerated');
-    const reviewStatus = await call('GET', '/api/fel/access-range');
-    assertEqualOrThrow(reviewStatus.data.needsReview, true, 'range flagged for review');
-    const rangeBefore = JSON.stringify(range());
     const billAfterRestore = await paidBill();
-    const blocked = await contingency(billAfterRestore);
-    assertEqualOrThrow(blocked.status, 409, 'contingency refused until the range is confirmed');
-    assertEqualOrThrow(blocked.data.code, 'fel_access_range_needs_review', 'needs review code');
-    assertEqualOrThrow(JSON.stringify(range()), rangeBefore, 'no access number consumed');
     const pendingAfter = await certify(billAfterRestore);
     assertEqualOrThrow(pendingAfter.data.status, 'pending', 'offline certify still pending');
     assertOrThrow(
@@ -760,15 +694,8 @@ async function main() {
       referenciaBefore,
       'existing documents keep their referencia',
     );
-    const current = range();
-    const confirmed = await call('PUT', '/api/fel/access-range', {
-      from: current.range_from,
-      to: current.range_to,
-    });
-    assertEqualOrThrow(confirmed.status, 200, `range confirmed ${why(confirmed)}`);
-    assertEqualOrThrow(confirmed.data.needsReview, false, 'saving the range clears the flag');
     const allowed = await contingency(billAfterRestore);
-    assertEqualOrThrow(allowed.status, 200, `contingency allowed again ${why(allowed)}`);
+    assertEqualOrThrow(allowed.status, 200, `contingency allowed ${why(allowed)}`);
     offline(false);
     db.prepare('UPDATE fel_documents SET next_attempt_at = ? WHERE bill_id = ?').run(
       sqlTime(1000),

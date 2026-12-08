@@ -259,11 +259,6 @@ async function main() {
     });
     assertEqualOrThrow(saved.status, 200, `settings ${why(saved)}`);
     setSetting('fel_enabled_at', sqlTime(3600_000));
-    const rangeSaved = await call('PUT', '/api/fel/access-range', {
-      from: 100000000,
-      to: 100000099,
-    });
-    assertEqualOrThrow(rangeSaved.status, 200, `range ${why(rangeSaved)}`);
 
     console.log('\n1. a certified bill refuses discounts, charges and order changes');
     const locked = await certifiedBill();
@@ -320,6 +315,14 @@ async function main() {
     assertEqualOrThrow(voidAudit.length, 1, 'void audited');
     assertEqualOrThrow(voidAudit[0].actor_id, ownerId, 'void attributed to the caller');
     assertEqualOrThrow(fullRefund.data.fel.status, 'voided', 'refund response carries FEL view');
+    const voidedTicket = fullRefund.data.fel.print;
+    assertEqualOrThrow(voidedTicket.mode, 'voided', 'an annulled invoice prints as annulled');
+    assertEqualOrThrow(voidedTicket.title, 'FACTURA', 'it keeps its title');
+    const ticketValue = (label: string) =>
+      voidedTicket.rows.find((r: { label: string }) => r.label === label)?.value;
+    assertEqualOrThrow(ticketValue('Serie'), fullDocs[0].serie, 'it keeps its serie');
+    assertEqualOrThrow(ticketValue('Autorización'), fullDocs[0].autorizacion, 'and authorization');
+    assertOrThrow(Boolean(ticketValue('Fecha anulación')), 'annulment date printed');
 
     console.log('\n3. item refund voids and reissues without that item');
     const itemBill = await certifiedBill('7654324');

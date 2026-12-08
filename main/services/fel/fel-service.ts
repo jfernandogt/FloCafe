@@ -11,10 +11,10 @@ import { loadFelSourceBill } from './bill-source';
 import { readFelCredentials } from './credentials';
 import { buildDocElectronico, tipoDocFor } from './document-builder';
 import {
-  accessRangeNeedsReview,
   felServiceUrl,
   getFelSettings,
   getInstallationId,
+  newAccessNumber,
   type FelSettings,
 } from './fel-settings';
 import { isCui, normalizeReceiverInput } from './receiver';
@@ -63,6 +63,7 @@ export interface FelDocumentRow {
   preimpreso: string | null;
   autorizacion: string | null;
   certified_at: string | null;
+  voided_at: string | null;
   numero_acceso: number | null;
   void_reason: string | null;
   contingency_event_id: number | null;
@@ -95,7 +96,7 @@ export const FEL_STATUSES: readonly FelDocStatus[] = [
 
 const CF_NAME = 'Consumidor Final';
 const CF_ADDRESS = 'Ciudad';
-const CERTIFIER_PHRASE = 'Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 56407734';
+const CERTIFIER_PHRASE = 'Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 5640773-4';
 const REGIME_PHRASES: Record<number, string[]> = {
   1: ['Sujeto a pagos trimestrales ISR'],
   3: ['Sujeto a régimen de pequeño contribuyente', 'No genera derecho a crédito fiscal'],
@@ -226,6 +227,10 @@ function localDateTime(stored: string, timezone: string): string {
 function printBase(db: Db, row: FelDocumentRow, bill: BillRow | undefined) {
   const settings = getFelSettings(db);
   const tipCents = cents(bill?.service_charge);
+  const configured = settings.phrases
+    .split('\n')
+    .map((phrase) => phrase.trim())
+    .filter(Boolean);
   return {
     settings,
     emitter: {
@@ -234,7 +239,10 @@ function printBase(db: Db, row: FelDocumentRow, bill: BillRow | undefined) {
       nit: row.nit_emisor,
       direccion: settings.direccionEmisor,
     },
-    phrases: [...(REGIME_PHRASES[row.tipo_doc] ?? REGIME_PHRASES[1]), CERTIFIER_PHRASE],
+    phrases: [
+      ...(configured.length ? configured : (REGIME_PHRASES[row.tipo_doc] ?? REGIME_PHRASES[1])),
+      CERTIFIER_PHRASE,
+    ],
     tipNote: tipCents > 0 ? `Propina (no incluida en la factura): Q ${quetzales(tipCents)}` : null,
   };
 }
@@ -260,6 +268,17 @@ function certifiedPrint(db: Db, row: FelDocumentRow, bill: BillRow | undefined):
     phrases,
     legend: null,
     tipNote,
+  };
+}
+
+/** The annulled invoice keeps its fiscal data, so it can be told apart from a valid one. */
+function voidedPrint(db: Db, row: FelDocumentRow, bill: BillRow | undefined): FelPrintSnapshot {
+  const print = certifiedPrint(db, row, bill);
+  const voidedAt = row.voided_at ? localDateTime(row.voided_at, resolveStoreTimezone(db)) : '';
+  return {
+    ...print,
+    mode: 'voided',
+    rows: [...print.rows, { label: 'Fecha anulación', value: voidedAt }],
   };
 }
 
@@ -393,7 +412,9 @@ export function getBillFelView(db: Db, billId: number): FelBillView {
         ? certifiedPrint(db, row, bill)
         : contingencyOpen
           ? contingencyPrint(db, row, bill)
-          : null,
+          : row.status === 'voided' && row.autorizacion
+            ? voidedPrint(db, row, bill)
+            : null,
   };
 }
 
@@ -860,12 +881,6 @@ export function createPendingDocument(billId: number, actor: AuditActor): boolea
   return true;
 }
 
-interface AccessRangeRow {
-  range_from: number;
-  range_to: number;
-  next_value: number;
-}
-
 export async function issueContingency(
   billId: number,
   input: { receptor?: string | null; motivo: string },
@@ -922,40 +937,10 @@ function issueContingencyUnlocked(
   }
 
   withTxn(() => {
-    if (accessRangeNeedsReview(db)) {
-      throw new FelServiceError(
-        409,
-        'fel_access_range_needs_review',
-        'Se restauró una copia de seguridad: confirme el rango de números de acceso antes de emitir en contingencia.',
-      );
-    }
-    const range = db
-      .prepare(
-        'SELECT range_from, range_to, next_value FROM fel_access_number_ranges WHERE establecimiento = ?',
-      )
-      .get(settings.establecimiento) as AccessRangeRow | undefined;
-    if (!range) {
-      throw new FelServiceError(
-        409,
-        'fel_access_range_missing',
-        'Configure el rango de números de acceso antes de emitir en contingencia.',
-      );
-    }
-    if (range.next_value > range.range_to) {
-      throw new FelServiceError(
-        409,
-        'fel_access_range_exhausted',
-        'Se agotó el rango de números de acceso. Configure un rango nuevo.',
-      );
-    }
-    const numeroAcceso = range.next_value;
     const stamp = now();
-    db.prepare(
-      `UPDATE fel_access_number_ranges SET next_value = next_value + 1, updated_at = ?
-       WHERE establecimiento = ?`,
-    ).run(stamp, settings.establecimiento);
     if (built) storeBuilt(db, billId, sequence, referencia, settings, receiver, built);
     const row = currentFelDocument(db, billId)!;
+    const numeroAcceso = newAccessNumber(db, row.nit_emisor);
     const payload = JSON.parse(row.payload_json!) as StoredPayload;
     const info = payload.Encabezado!.InfoDoc!;
     info.NumeroAcceso = String(numeroAcceso);

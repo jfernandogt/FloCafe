@@ -10950,18 +10950,12 @@ export function invalidateIntegrationCredentials(target: Database.Database): voi
 }
 
 /**
- * A replaced database rewinds bill ids and the access number counter, so new FEL documents get a
- * new installation id (and new Referencias) and contingency waits for the owner to confirm the range.
+ * A replaced database rewinds bill ids, so new FEL documents get a new installation id and their
+ * Referencias cannot repeat.
  */
 export function resetFelAfterDatabaseReplacement(target: Database.Database): void {
   if (!new Set(getTables(target)).has('settings')) return;
   target.prepare("DELETE FROM settings WHERE key = 'fel_installation_id'").run();
-  target
-    .prepare(`
-      INSERT INTO settings (key, value, updated_at) VALUES ('fel_access_range_needs_review', 'true', ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `)
-    .run(now());
 }
 
 /**

@@ -528,11 +528,6 @@ async function run() {
       undefined,
       'direct restore drops the backup FEL installation id so new Referencias cannot repeat',
     );
-    assert.equal(
-      felSetting('fel_access_range_needs_review'),
-      'true',
-      'direct restore holds contingency until the access range is confirmed',
-    );
     const rotatedJwtAfterRestore = (
       getDatabase().prepare('SELECT value FROM settings WHERE key = ?').get('jwt_secret') as {
         value: string;

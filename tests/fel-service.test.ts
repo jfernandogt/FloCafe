@@ -286,8 +286,19 @@ async function main() {
       'print rows',
     );
     assertEqualOrThrow(print.legend, null, 'no legend when certified');
+    assertOrThrow(print.phrases.includes('Sujeto a pagos trimestrales ISR'), 'default phrase');
+    await call('PUT', '/api/fel/settings', {
+      phrases: ' SUJETO A RETENCIÓN DEFINITIVA ISR \n\nOtra',
+    });
+    const printedPhrases = (await call('GET', `/api/fel/bills/${billA}`)).data.print.phrases;
+    assertEqualOrThrow(
+      printedPhrases.slice(0, -1).join('|'),
+      'SUJETO A RETENCIÓN DEFINITIVA ISR|Otra',
+      'configured phrases replace the default',
+    );
+    await call('PUT', '/api/fel/settings', { phrases: '' });
     assertOrThrow(
-      print.phrases.includes('Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 56407734'),
+      print.phrases.includes('Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 5640773-4'),
       'certifier',
     );
     const audit = db

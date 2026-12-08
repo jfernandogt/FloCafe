@@ -1,5 +1,5 @@
 /**
- * FEL settings, encrypted credentials, installation id and access ranges.
+ * FEL settings, encrypted credentials, installation id and access numbers.
  *
  * Usage: node tests/run-electron-node-test.cjs tests/fel-settings.test.ts
  */
@@ -37,15 +37,6 @@ const credentials = require('../main/services/fel/credentials');
 
 const DEFAULT_LEGEND =
   'Emisión en contingencia, obtenga su DTE certificado en: https://portal.sat.gob.gt/portal/verificador-integrado/';
-
-function throwsMessage(fn: () => void): string | null {
-  try {
-    fn();
-    return null;
-  } catch (error) {
-    return (error as Error).message;
-  }
-}
 
 function run() {
   dbModule.initDatabase();
@@ -123,51 +114,17 @@ function run() {
   console.log('ok - service url');
 
   const rdb = dbModule.getDatabase();
-  const ranges = () =>
-    rdb.prepare('SELECT * FROM fel_access_number_ranges WHERE establecimiento = 1').get() as any;
+  const numbers = Array.from({ length: 500 }, () => settings.newAccessNumber(rdb, '1234567'));
   assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 99999999, 200000000)),
-    'from below min throws',
+    numbers.every((n) => Number.isInteger(n) && n >= 100000000 && n <= 999999999),
+    'access numbers have nine digits',
   );
+  assertOrThrow(new Set(numbers).size > 490, 'access numbers are random');
   assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 100000000, 1000000000)),
-    'to above max throws',
+    numbers.some((n, i) => i > 0 && n < numbers[i - 1]),
+    'access numbers are not sequential',
   );
-  assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 300000000, 200000000)),
-    'from > to throws',
-  );
-  assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 1.5e8 + 0.5, 200000000)),
-    'non-integer throws',
-  );
-  settings.setAccessRange(1, 100000000, 100000100);
-  assertEqualOrThrow(ranges().next_value, 100000000, 'new row next_value = from');
-  rdb
-    .prepare('UPDATE fel_access_number_ranges SET next_value = 100000050 WHERE establecimiento = 1')
-    .run();
-  settings.setAccessRange(1, 100000000, 100000500);
-  assertEqualOrThrow(ranges().next_value, 100000050, 'next_value preserved on extend');
-  assertEqualOrThrow(ranges().range_to, 100000500, 'range_to updated');
-  assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 100000000, 100000040)),
-    'shrink below issued throws',
-  );
-  assertEqualOrThrow(ranges().range_to, 100000500, 'rejected update leaves row intact');
-  settings.setAccessRange(1, 100000060, 100000500);
-  assertEqualOrThrow(
-    ranges().next_value,
-    100000060,
-    'a range above every issued number starts at from',
-  );
-  assertEqualOrThrow(ranges().range_from, 100000060, 'range_from moved up');
-  settings.setAccessRange(1, 100000000, 100000500);
-  assertEqualOrThrow(ranges().next_value, 100000060, 'widening below never rewinds next_value');
-  assertOrThrow(
-    !!throwsMessage(() => settings.setAccessRange(1, 100000000, 100000058)),
-    'a range that ends before the issued numbers throws',
-  );
-  console.log('ok - access ranges');
+  console.log('ok - access numbers');
 }
 
 try {

@@ -39,6 +39,7 @@ import {
   type TaxBreakdownBlock,
   type TotalsBlock,
 } from '@print/document';
+import { FEL_VOIDED_STAMP } from '@print/fel-layout';
 import type { ResolvedPrintLanguages, TextDirection } from '@print/types';
 import { captureDemoPrintAsync } from '@/lib/demo';
 
@@ -631,8 +632,16 @@ function felBlockHtml(snapshot: FelPrintSnapshot): string {
   const fiscal = snapshot.mode !== 'external';
   const centered = (text: string, extra = ''): string =>
     text.trim() ? `<p style="text-align: center;${extra}">${escapeHtml(text)}</p>` : '';
+  const stamp =
+    snapshot.mode === 'voided'
+      ? centered(
+          FEL_VOIDED_STAMP,
+          ' border: 3px solid #000; font-size: 24px; font-weight: 800; margin: 8px 0; padding: 6px;',
+        )
+      : '';
   return `
     <div class="fel-block" dir="ltr" lang="es" style="border-top: 1px solid #000; margin-bottom: 12px; padding-top: 8px;">
+      ${stamp}
       ${centered(snapshot.title, ' font-weight: 700; font-size: 15px;')}
       ${fiscal ? centered(emitter.nombreComercial) : ''}
       ${fiscal ? centered(emitter.razonSocial) : ''}
@@ -653,6 +662,7 @@ function felBlockHtml(snapshot: FelPrintSnapshot): string {
       ${snapshot.phrases.map((phrase) => centered(phrase)).join('')}
       ${snapshot.legend ? centered(snapshot.legend, ' overflow-wrap: anywhere;') : ''}
       ${snapshot.tipNote ? `<p>${escapeHtml(snapshot.tipNote)}</p>` : ''}
+      ${stamp}
     </div>`;
 }
 

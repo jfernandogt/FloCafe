@@ -32,12 +32,21 @@ function labeledRow(label: string, value: string, columns: number): FelParagraph
   return { style: 'left', source: `${prefix}${value}`, lines };
 }
 
+/** Stamp on an annulled invoice, printed above and below its fiscal data. */
+export const FEL_VOIDED_STAMP = 'DOCUMENTO ANULADO';
+
+function voidedStamp(columns: number): FelParagraph[] {
+  const rule = paragraph('title', '*'.repeat(columns), columns);
+  return [rule, paragraph('title', FEL_VOIDED_STAMP, columns), rule];
+}
+
 /**
  * Lay out the legal FEL receipt block: title, emitter, rows, phrases, legend
  * and tip note. A non-fiscal external receipt prints only the title and tip note. Pure and width-exact so every renderer prints the same lines.
  */
 export function layoutFelBlock(snapshot: FelPrintSnapshot, columns: number): FelParagraph[] {
-  const out: FelParagraph[] = [paragraph('title', snapshot.title, columns)];
+  const stamp = snapshot.mode === 'voided' ? voidedStamp(columns) : [];
+  const out: FelParagraph[] = [...stamp, paragraph('title', snapshot.title, columns)];
   if (snapshot.mode === 'external') {
     if (snapshot.tipNote?.trim()) out.push(paragraph('left', snapshot.tipNote, columns));
     return out;
@@ -54,6 +63,7 @@ export function layoutFelBlock(snapshot: FelPrintSnapshot, columns: number): Fel
   }
   if (snapshot.legend?.trim()) out.push(paragraph('center', snapshot.legend, columns));
   if (snapshot.tipNote?.trim()) out.push(paragraph('left', snapshot.tipNote, columns));
+  out.push(...stamp);
   return out;
 }
 

@@ -144,7 +144,7 @@ export interface TaxComponentSnapshot {
 
 /** Legal FEL text for a receipt, composed in Spanish by the backend; never translated. */
 export interface FelPrintSnapshot {
-  mode: 'certified' | 'contingency' | 'external';
+  mode: 'certified' | 'contingency' | 'external' | 'voided';
   title: string;
   emitter: { nombreComercial: string; razonSocial: string; nit: string; direccion: string };
   rows: { label: string; value: string }[];
@@ -1547,7 +1547,10 @@ function isPrintDocumentBlock(value: unknown): value is PrintDocumentBlock {
 function isFelPrintSnapshot(value: unknown): value is FelPrintSnapshot {
   return (
     isRecord(value) &&
-    (value.mode === 'certified' || value.mode === 'contingency' || value.mode === 'external') &&
+    (value.mode === 'certified' ||
+      value.mode === 'contingency' ||
+      value.mode === 'external' ||
+      value.mode === 'voided') &&
     typeof value.title === 'string' &&
     isRecord(value.emitter) &&
     ['nombreComercial', 'razonSocial', 'nit', 'direccion'].every(

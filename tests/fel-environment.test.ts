@@ -278,11 +278,6 @@ async function main() {
     });
     assertEqualOrThrow(saved.status, 200, `settings ${why(saved)}`);
     setSetting('fel_enabled_at', sqlTime(3600_000));
-    const rangeSaved = await call('PUT', '/api/fel/access-range', {
-      from: 100000000,
-      to: 100000099,
-    });
-    assertEqualOrThrow(rangeSaved.status, 200, `range ${why(rangeSaved)}`);
 
     const switchTo = (environment: string) => call('PUT', '/api/fel/settings', { environment });
     const credentialBody = (wsPass: string) => ({

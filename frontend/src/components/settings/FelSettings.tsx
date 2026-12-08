@@ -29,21 +29,13 @@ interface FelSettingsForm {
   razonSocial: string;
   direccionEmisor: string;
   contingencyLegend: string;
+  phrases: string;
 }
 
 interface CredentialHints {
   basicUser: string;
   wsUser: string;
   wsPassLast4: string;
-}
-
-interface AccessRange {
-  from: number;
-  to: number;
-  nextValue: number;
-  remaining: number;
-  total: number;
-  lowWarning: boolean;
 }
 
 interface FelDocumentRow {
@@ -90,6 +82,7 @@ const EMPTY_FORM: FelSettingsForm = {
   razonSocial: '',
   direccionEmisor: '',
   contingencyLegend: '',
+  phrases: '',
 };
 
 const EMPTY_CREDENTIALS = { basicUser: '', basicPass: '', wsUser: '', wsPass: '' };
@@ -128,8 +121,6 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const [hints, setHints] = useState<CredentialHints | null>(null);
   const [credentials, setCredentials] = useState(EMPTY_CREDENTIALS);
-  const [range, setRange] = useState<AccessRange | null>(null);
-  const [rangeNeedsReview, setRangeNeedsReview] = useState(false);
   const canResend = tenantCan(
     useAuthStore((state) => state.currentTenant),
     'payments.take',
@@ -137,18 +128,11 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
   const errorText = useFelErrorText();
   const [resend, setResend] = useState<{ docId: number; nit: string } | null>(null);
   const [documentsVersion, setDocumentsVersion] = useState(0);
-  const [rangeForm, setRangeForm] = useState({ from: '', to: '' });
   const [filter, setFilter] = useState<DocumentFilter>('pending');
   const [documents, setDocuments] = useState<FelDocumentRow[] | null>(null);
   const [externalSales, setExternalSales] = useState<ExternalSaleRow[]>([]);
   const [events, setEvents] = useState<ContingencyEvent[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-
-  const applyRange = (next: AccessRange | null, needsReview: boolean) => {
-    setRange(next);
-    setRangeNeedsReview(needsReview);
-    setRangeForm(next ? { from: String(next.from), to: String(next.to) } : { from: '', to: '' });
-  };
 
   const applySettings = (data: {
     settings: Omit<FelSettingsForm, 'establecimiento'> & { establecimiento: number };
@@ -166,6 +150,7 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
       razonSocial: s.razonSocial,
       direccionEmisor: s.direccionEmisor,
       contingencyLegend: s.contingencyLegend,
+      phrases: s.phrases,
     });
     setSavedEnvironment(s.environment);
     setHints(data.credentials);
@@ -183,11 +168,10 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
   useEffect(() => {
     if (!isActive) return;
     let active = true;
-    void Promise.all([api.get('/fel/settings'), api.get('/fel/access-range')])
-      .then(([settingsRes, rangeRes]) => {
-        if (!active) return;
-        applySettings(settingsRes.data);
-        applyRange(rangeRes.data.range as AccessRange | null, rangeRes.data.needsReview === true);
+    api
+      .get('/fel/settings')
+      .then(({ data }) => {
+        if (active) applySettings(data);
       })
       .catch(() => {
         if (active) toast.error(tFel('settings.actionFailed'));
@@ -266,20 +250,6 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
         setHints(data.credentials);
         setCredentials(EMPTY_CREDENTIALS);
         toast.success(tFel('settings.credentialsSaved'));
-      } catch (error) {
-        failureToast(tFel('settings.actionFailed'), error);
-      }
-    });
-
-  const saveRange = () =>
-    run('range', async () => {
-      try {
-        const { data } = await api.put('/fel/access-range', {
-          from: Number(rangeForm.from),
-          to: Number(rangeForm.to),
-        });
-        applyRange(data.range as AccessRange | null, data.needsReview === true);
-        toast.success(tFel('settings.accessRangeSaved'));
       } catch (error) {
         failureToast(tFel('settings.actionFailed'), error);
       }
@@ -422,6 +392,19 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
           {textField('direccionEmisor', tFel('settings.direccionEmisor'))}
         </div>
         <label className="block text-sm">
+          <span className="mb-1 block font-medium text-foreground">{tFel('settings.phrases')}</span>
+          <textarea
+            className={INPUT_CLASS}
+            rows={2}
+            data-testid="fel-setting-phrases"
+            value={form.phrases}
+            onChange={(event) => setForm({ ...form, phrases: event.target.value })}
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {tFel('settings.phrasesHint')}
+          </span>
+        </label>
+        <label className="block text-sm">
           <span className="mb-1 block font-medium text-foreground">
             {tFel('settings.contingencyLegend')}
           </span>
@@ -486,67 +469,6 @@ export default function FelSettings({ isActive }: { isActive: boolean }) {
           onClick={() => void saveCredentials()}
         >
           {tFel('settings.saveCredentials')}
-        </Button>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-border bg-card p-6">
-        <div>
-          <h2 className="font-semibold text-foreground">{tFel('settings.accessRangeTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{tFel('settings.accessRangeHint')}</p>
-        </div>
-        {rangeNeedsReview && (
-          <div
-            data-testid="fel-access-review"
-            className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span>{tFel('settings.accessRangeNeedsReview')}</span>
-          </div>
-        )}
-        {range?.lowWarning && (
-          <div
-            data-testid="fel-access-low"
-            className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span>{tFel('settings.accessRangeLow')}</span>
-          </div>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {range
-            ? tFel('settings.accessRemaining', { remaining: range.remaining, total: range.total })
-            : tFel('settings.accessRangeNone')}
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-foreground">
-              {tFel('settings.accessFrom')}
-            </span>
-            <input
-              className={INPUT_CLASS}
-              inputMode="numeric"
-              value={rangeForm.from}
-              onChange={(event) => setRangeForm({ ...rangeForm, from: event.target.value })}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-foreground">
-              {tFel('settings.accessTo')}
-            </span>
-            <input
-              className={INPUT_CLASS}
-              inputMode="numeric"
-              value={rangeForm.to}
-              onChange={(event) => setRangeForm({ ...rangeForm, to: event.target.value })}
-            />
-          </label>
-        </div>
-        <Button
-          variant="outline"
-          disabled={busy !== null || !rangeForm.from || !rangeForm.to}
-          onClick={() => void saveRange()}
-        >
-          {tFel('settings.saveAccessRange')}
         </Button>
       </section>
 

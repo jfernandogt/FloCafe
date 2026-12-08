@@ -247,8 +247,6 @@ async function main() {
     });
     assertEqualOrThrow(saved.status, 200, `settings ${why(saved)}`);
     setSetting('fel_enabled_at', sqlTime(3600_000));
-    const range = await call('PUT', '/api/fel/access-range', { from: 100000000, to: 100000099 });
-    assertEqualOrThrow(range.status, 200, `range ${why(range)}`);
 
     console.log('\n2. marking a paid bill without a document never calls Ainnova');
     fake.requests = [];

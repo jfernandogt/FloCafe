@@ -19,7 +19,7 @@ Invoices go to the Ainnova test or production environment, chosen in Settings. S
 | Bill source | [`bill-source.ts`](../../main/services/fel/bill-source.ts) | Reads persisted bill lines, charges, discount, and refunds into FEL lines. |
 | Service | [`fel-service.ts`](../../main/services/fel/fel-service.ts) | State machine, certify, contingency, void, reissue, receiver correction, print snapshots. |
 | Sweeper | [`fel-sweeper.ts`](../../main/services/fel/fel-sweeper.ts) | Background backfill, retries, and review flags. |
-| Settings | [`fel-settings.ts`](../../main/services/fel/fel-settings.ts), [`credentials.ts`](../../main/services/fel/credentials.ts) | Non-secret settings, access-number range, encrypted credentials. |
+| Settings | [`fel-settings.ts`](../../main/services/fel/fel-settings.ts), [`credentials.ts`](../../main/services/fel/credentials.ts) | Non-secret settings, access numbers, encrypted credentials. |
 | Routes | [`main/routes/fel.ts`](../../main/routes/fel.ts) | `/api/fel/*`, see the [API reference](../reference/api.md#fel). |
 
 FEL is separate from the tax engine and tax packs. The document takes its VAT from the FEL formulas
@@ -33,7 +33,7 @@ Migration 139 (`add_fel_schema` in [`main/db.ts`](../../main/db.ts)) adds three 
 | Table | Holds |
 | --- | --- |
 | `fel_documents` | One row per document. `UNIQUE (bill_id, sequence)` and `UNIQUE (nit_emisor, referencia)`; a partial unique index on `(nit_emisor, numero_acceso)`. Stores the exact `payload_json` sent, the receiver, the certifier answer (`serie`, `preimpreso`, `autorizacion`, `certified_at`), void data, `needs_review`, `last_error`, `attempts`, and `next_attempt_at`. |
-| `fel_access_number_ranges` | One row per establishment: `range_from`, `range_to`, `next_value`. Bounds are `100000000` to `999999999`. |
+| `fel_access_number_ranges` | Not used. |
 | `fel_contingency_events` | One row per outage: `started_at`, `ended_at`, `motivo`, `document_count`, `reported_at`, `reported_by`. |
 
 Migration 140 (`add_fel_external_sales`) adds `fel_external_sales`: one row per bill invoiced outside
@@ -215,20 +215,10 @@ requests it with `POST /api/fel/bills/:billId/contingency` after a certification
 
 - Allowed only while the document is `pending` or `certifying`. A `rejected` document fails with
   `fel_contingency_not_allowed`.
-- In one transaction the service takes `next_value` from the establishment's range, increments it,
-  writes the number as `numero_acceso` and `InfoDoc.NumeroAcceso`, fixes `Fecha` to the issue date,
-  and assigns the document to the open contingency event of that establishment (opening one when
-  none is open). A number is never reused, even if the document is later annulled.
-- No range configured returns `409 fel_access_range_missing`. An exhausted range returns
-  `409 fel_access_range_exhausted` and consumes nothing.
-- After a database restore or import, contingency returns `409 fel_access_range_needs_review` and
-  consumes nothing until the owner saves the range again with `PUT /api/fel/access-range`, which
-  clears the flag. Settings shows a warning while the flag is set. The restored counter may be
-  behind numbers already given to customers, so the owner checks the range before reuse.
-- `PUT /api/fel/access-range` accepts `from` and `to` between `100000000` and `999999999`. A range
-  that starts at or after the next number moves ahead; otherwise the range must still contain the
-  next number. `GET` reports `remaining`, `total`, and `lowWarning`, which is true below 10 percent
-  remaining.
+- In one transaction the service draws a random nine-digit number (`100000000` to `999999999`) that
+  the issuer has never used, writes it as `numero_acceso` and `InfoDoc.NumeroAcceso`, fixes `Fecha`
+  to the issue date, and assigns the document to the open contingency event of that establishment
+  (opening one when none is open). A number is never reused, even if the document is later annulled.
 - The printed Documento en Contingencia carries the issuer, NIT, access number, issue date,
   receiver, and the configured legend. It has no serie, number, or authorization.
 - The sweeper certifies contingency documents first. The stored issue date is kept when the document
@@ -302,7 +292,8 @@ A bill without a certified document fails with `fel_not_certified`.
 
 ## Receipt block
 
-A bill with a `certified` document, or an uncertified one with an access number, includes a `fel`
+A bill with a `certified` document, a certified one later annulled, or an uncertified one with an
+access number, includes a `fel`
 snapshot in the bill returned to printing. `GET /api/bills/:id` returns it as `bill.fel`, and the
 print route attaches it. `buildBillDocument` turns it into a `fel` block
 ([Printing](printing.md#document-models)).
@@ -312,6 +303,8 @@ print route attaches it. `buildBillDocument` turns it into a `fel` block
   certifier's name and NIT, as Ainnova's certified XML gives them.
 - Contingency title: `DOCUMENTO EN CONTINGENCIA`. Rows: access number, issue date, receiver NIT
   and name. The configured legend is printed after the phrases.
+- An annulled invoice keeps the certified title and rows, adds the annulment date, and prints the
+  stamp `DOCUMENTO ANULADO` above and below them.
 - External title: `COMPROBANTE NO FISCAL`, with no rows, phrases, or legend, for a bill invoiced
   outside FloCafe.
 - A tip note, `Propina (no incluida en la factura)`, appears when the bill has a tip.
@@ -334,8 +327,8 @@ Settings are edited in Settings under electronic invoicing and require `settings
 | Regime | `general` or `pequeno`. |
 | NIT, establishment, machine | NIT is upper case without spaces or hyphens; establishment is a positive integer up to 9999; machine defaults to `1`. |
 | Trade name, legal name, address | Printed in the receipt block. |
+| Tax phrases | One per line, as registered with SAT. Empty prints `Sujeto a pagos trimestrales ISR` for the general regime, or the small taxpayer phrases. |
 | Contingency legend | Defaults to the SAT verifier text. |
-| Access-number range | Per establishment, see Contingency. |
 
 Credentials are four values: the HTTP Basic user and password, and the service user and password.
 Each environment has its own set. `PUT /api/fel/credentials` stores the current environment's with
@@ -393,7 +386,7 @@ Spanish.
 
 | Code | Status | Cause |
 | --- | --- | --- |
-| `invalid_bill_id`, `invalid_id`, `invalid_receptor`, `invalid_motivo`, `invalid_status`, `invalid_settings`, `invalid_credentials`, `invalid_access_range` | 400 | Request validation. |
+| `invalid_bill_id`, `invalid_id`, `invalid_receptor`, `invalid_motivo`, `invalid_status`, `invalid_settings`, `invalid_credentials` | 400 | Request validation. |
 | `fel_settings_incomplete` | 400 | Enabling FEL without a NIT. |
 | `fel_nit_required` | 400 | CF receiver on a total of Q2,500.00 or more. |
 | `fel_invalid_cui` | 400 | 13-digit receiver that is not a valid CUI (DPI). |
@@ -404,8 +397,6 @@ Spanish.
 | `fel_contingency_not_allowed` | 409 | Contingency on a rejected, certified, or voided document. |
 | `fel_contingency_pending` | 409 | Refund or correction while a contingency document is uncertified. |
 | `fel_contingency_receiver_locked` | 409 | Receiver change on a contingency document that is not `rejected`. |
-| `fel_access_range_missing`, `fel_access_range_exhausted` | 409 | No range, or no numbers left. |
-| `fel_access_range_needs_review` | 409 | Contingency after a database restore, before the range is saved again. |
 | `fel_void_month_closed` | 409 | Void of a document from an earlier month. |
 | `fel_not_certified` | 409 | Receiver correction without a certified document. |
 | `fel_reissue_unavailable` | 409 | The corrected document cannot be built. |

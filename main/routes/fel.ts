@@ -27,12 +27,8 @@ import {
   unmarkBillExternal,
 } from '../services/fel/fel-service';
 import {
-  accessRangeNeedsReview,
-  accessRangeStatus,
   felServiceUrl,
-  getAccessRange,
   getFelSettings,
-  setAccessRange,
   updateFelSettings,
   type FelSettings,
 } from '../services/fel/fel-settings';
@@ -46,6 +42,7 @@ const TEXT_LIMITS = {
   razonSocial: 200,
   direccionEmisor: 300,
   contingencyLegend: 500,
+  phrases: 500,
 } as const;
 const RECEPTOR_MAX = 20;
 const MOTIVO_MAX = 200;
@@ -135,7 +132,8 @@ function parseSettingsPatch(body: unknown): Partial<FelSettings> {
       case 'nombreComercial':
       case 'razonSocial':
       case 'direccionEmisor':
-      case 'contingencyLegend': {
+      case 'contingencyLegend':
+      case 'phrases': {
         if (typeof value !== 'string' || value.trim().length > TEXT_LIMITS[key])
           throw new InputError(
             'invalid_settings',
@@ -445,52 +443,6 @@ router.post(
     }
   },
 );
-
-function accessRangeResponse() {
-  const db = getDatabase();
-  const { establecimiento } = getFelSettings(db);
-  const range = getAccessRange(db, establecimiento);
-  return {
-    range: range ? { ...range, ...accessRangeStatus(db, establecimiento) } : null,
-    needsReview: accessRangeNeedsReview(db),
-  };
-}
-
-router.get('/access-range', requirePermission('settings.manage'), (_req, res) => {
-  try {
-    res.json(accessRangeResponse());
-  } catch (error) {
-    sendError(res, error);
-  }
-});
-
-router.put('/access-range', requirePermission('settings.manage'), (req, res) => {
-  try {
-    const body = (req.body ?? {}) as { from?: unknown; to?: unknown };
-    if (typeof body.from !== 'number' || typeof body.to !== 'number')
-      throw new InputError('invalid_access_range', 'from and to must be numbers');
-    const db = getDatabase();
-    const { establecimiento } = getFelSettings(db);
-    const before = getAccessRange(db, establecimiento);
-    withTxn(() => {
-      try {
-        setAccessRange(establecimiento, body.from as number, body.to as number, db);
-      } catch (error) {
-        throw new InputError('invalid_access_range', (error as Error).message);
-      }
-      recordAudit({
-        action: 'fel.settings_updated',
-        before: before ? { access_range: before } : null,
-        after: { access_range: getAccessRange(db, establecimiento) },
-        actor: actorOf(req),
-        db,
-      });
-    });
-    res.json(accessRangeResponse());
-  } catch (error) {
-    sendError(res, error);
-  }
-});
 
 /** A void of a document that cannot exist proves the URL, Basic auth and ws credentials. */
 router.post('/settings/test', requirePermission('settings.manage'), async (_req, res) => {

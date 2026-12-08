@@ -15,6 +15,8 @@ export interface FelSettings {
   razonSocial: string;
   direccionEmisor: string;
   contingencyLegend: string;
+  /** Tax phrases printed on the invoice, one per line; empty prints the regime's usual ones. */
+  phrases: string;
 }
 
 type Db = Database.Database;
@@ -42,6 +44,7 @@ const KEYS = {
   razonSocial: 'fel_razon_social',
   direccionEmisor: 'fel_direccion_emisor',
   contingencyLegend: 'fel_contingency_legend',
+  phrases: 'fel_phrases',
 } as const;
 
 function readSetting(db: Db, key: string): string | null {
@@ -78,6 +81,7 @@ export function getFelSettings(db: Db = getDatabase()): FelSettings {
     razonSocial: get('razonSocial') ?? '',
     direccionEmisor: get('direccionEmisor') ?? '',
     contingencyLegend: get('contingencyLegend') || DEFAULT_CONTINGENCY_LEGEND,
+    phrases: get('phrases') ?? '',
   };
 }
 
@@ -99,13 +103,6 @@ export function updateFelSettings(
   return getFelSettings(db);
 }
 
-/** Set by a database restore: issued access numbers may be missing from the restored range. */
-export const ACCESS_RANGE_REVIEW_KEY = 'fel_access_range_needs_review';
-
-export function accessRangeNeedsReview(db: Db = getDatabase()): boolean {
-  return readSetting(db, ACCESS_RANGE_REVIEW_KEY) === 'true';
-}
-
 export function getInstallationId(db: Db = getDatabase()): string {
   const existing = readSetting(db, 'fel_installation_id');
   if (existing && /^[a-z0-9]{8}$/.test(existing)) return existing;
@@ -121,70 +118,11 @@ export function felServiceUrl(): string {
   return FEL_URLS[getFelSettings().environment];
 }
 
-export function setAccessRange(
-  establecimiento: number,
-  from: number,
-  to: number,
-  db: Db = getDatabase(),
-): void {
-  for (const [label, n] of [
-    ['establecimiento', establecimiento],
-    ['from', from],
-    ['to', to],
-  ] as const)
-    if (!Number.isInteger(n)) throw new Error(`Access range ${label} must be an integer`);
-  if (from < ACCESS_MIN || to > ACCESS_MAX || from > to)
-    throw new Error(`Access range must satisfy ${ACCESS_MIN} <= from <= to <= ${ACCESS_MAX}`);
-  const existing = db
-    .prepare('SELECT next_value FROM fel_access_number_ranges WHERE establecimiento = ?')
-    .get(establecimiento) as { next_value: number } | undefined;
-  // A range starting at or past the next number skips ahead; otherwise it must still contain it.
-  const movesAhead = !existing || from >= existing.next_value;
-  if (existing && !movesAhead && to < existing.next_value - 1)
-    throw new Error(
-      `Access range must keep the next number (${existing.next_value}) inside it; issued numbers cannot be reused`,
-    );
-  db.prepare(
-    `INSERT INTO fel_access_number_ranges (establecimiento, range_from, range_to, next_value, updated_at)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(establecimiento) DO UPDATE SET range_from = excluded.range_from,
-       range_to = excluded.range_to, updated_at = excluded.updated_at,
-       next_value = CASE WHEN ? THEN excluded.next_value ELSE next_value END`,
-  ).run(establecimiento, from, to, from, now(), movesAhead ? 1 : 0);
-  db.prepare('DELETE FROM settings WHERE key = ?').run(ACCESS_RANGE_REVIEW_KEY);
-}
-
-export interface AccessRange {
-  establecimiento: number;
-  from: number;
-  to: number;
-  nextValue: number;
-}
-
-export function getAccessRange(db: Db, establecimiento: number): AccessRange | null {
-  const row = db
-    .prepare(
-      'SELECT range_from, range_to, next_value FROM fel_access_number_ranges WHERE establecimiento = ?',
-    )
-    .get(establecimiento) as
-    | { range_from: number; range_to: number; next_value: number }
-    | undefined;
-  if (!row) return null;
-  return {
-    establecimiento,
-    from: row.range_from,
-    to: row.range_to,
-    nextValue: row.next_value,
-  };
-}
-
-export function accessRangeStatus(
-  db: Db,
-  establecimiento: number,
-): { remaining: number; total: number; lowWarning: boolean } | null {
-  const range = getAccessRange(db, establecimiento);
-  if (!range) return null;
-  const total = range.to - range.from + 1;
-  const remaining = Math.max(0, range.to - range.nextValue + 1);
-  return { remaining, total, lowWarning: remaining * 10 < total };
+/** A random nine-digit number, as SAT asks, that this issuer has never used. */
+export function newAccessNumber(db: Db, nitEmisor: string): number {
+  const used = db.prepare('SELECT 1 FROM fel_documents WHERE nit_emisor = ? AND numero_acceso = ?');
+  for (;;) {
+    const candidate = crypto.randomInt(ACCESS_MIN, ACCESS_MAX + 1);
+    if (!used.get(nitEmisor, candidate)) return candidate;
+  }
 }

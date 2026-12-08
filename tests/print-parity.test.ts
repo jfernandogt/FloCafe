@@ -1735,6 +1735,10 @@ function run(): void {
     const expectFel = (label: string, text: string, snapshot: any, cols: number): void => {
       const folded = fold(text);
       warn(folded.includes(fold(snapshot.title)), `${label}: FEL title`);
+      warn(
+        folded.includes(fold('DOCUMENTO ANULADO')) === (snapshot.mode === 'voided'),
+        `${label}: annulled stamp only on an annulled invoice`,
+      );
       for (const row of snapshot.rows) {
         warn(folded.includes(fold(row.label)), `${label}: FEL row label "${row.label}"`);
         warn(
@@ -1763,7 +1767,12 @@ function run(): void {
       warn(widest <= cols, `${label}: no line exceeds ${cols} columns (widest ${widest})`);
     };
 
-    for (const snapshot of [certified, contingency] as const) {
+    const voided = {
+      ...certified,
+      mode: 'voided',
+      rows: [...certified.rows, { label: 'Fecha anulación', value: '03/12/2026 11:00' }],
+    };
+    for (const snapshot of [certified, contingency, voided] as const) {
       for (const template of ['classic', 'compact'] as const) {
         for (const cols of [32, 48]) {
           section(`FEL ${snapshot.mode} backend ${template} @ ${cols} cols`);
