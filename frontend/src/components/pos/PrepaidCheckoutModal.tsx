@@ -51,6 +51,16 @@ import {
 } from '@/lib/discount-settings';
 import { ApproverSelect } from '@/components/ApproverSelect';
 import { useManagerApprovers } from '@/hooks/useManagerApprovers';
+import {
+  felInvoiceableAmount,
+  felCheckoutProblem,
+  ensureFelBeforePrint,
+  withReservedPrintWindow,
+  felCheckoutIntent,
+  useFelEnabled,
+  type FelIntent,
+} from '@/lib/fel';
+import { FelCheckoutFields } from '@/components/pos/FelCheckoutFields';
 
 interface LoyaltySettings {
   loyalty_enabled: boolean;
@@ -110,13 +120,19 @@ interface Props {
   } | null;
   onCheckRecovery?: () => Promise<void>;
   onRegisterDismissHandler?: (handler?: () => boolean) => void;
-  onPrintBill?: (bill: Bill, reservedWindow?: Window | null) => Promise<void> | void;
+  onPrintBill?: (
+    bill: Bill,
+    reservedWindow?: Window | null,
+    felIntent?: FelIntent,
+  ) => Promise<void> | void;
   reservePrintWindow?: () => Window | null | undefined;
   onClose: () => void;
+  /** `felIntent` is the FEL choice made at checkout. */
   onConfirm: (
     payments: PrepaidPayment[],
     walletAmount: number,
     discount: PrepaidDiscount | null,
+    felIntent: FelIntent,
   ) => Promise<PrepaidSuccess | void> | void;
 }
 
@@ -172,6 +188,10 @@ export default function PrepaidCheckoutModal({
   const t = useTranslations('pos');
   const tCommon = useTranslations('common');
   const tOrders = useTranslations('orders');
+  const felEnabled = useFelEnabled();
+  const [felNit, setFelNit] = useState('');
+  const [felExternal, setFelExternal] = useState(false);
+  const felIntent = felCheckoutIntent(felEnabled, felExternal, felNit);
   const locale = useLocale();
   const currencyFmt = useFormatCurrency();
   const fmtNum = useFormatNumber();
@@ -203,7 +223,9 @@ export default function PrepaidCheckoutModal({
   const [printingReceipt, setPrintingReceipt] = useState(false);
   const doneButtonRef = useRef<HTMLButtonElement>(null);
   const inFlightRef = useRef(false);
-  const lastSubmissionRef = useRef<[PrepaidPayment[], number, PrepaidDiscount | null] | null>(null);
+  const lastSubmissionRef = useRef<
+    [PrepaidPayment[], number, PrepaidDiscount | null, FelIntent] | null
+  >(null);
   const locked = processing || Boolean(recovery);
   const [customMethods, setCustomMethods] = useState<CustomPaymentMethod[]>([]);
   const [cardTransactionIdRequired, setCardTransactionIdRequired] = useState(
@@ -476,6 +498,14 @@ export default function PrepaidCheckoutModal({
   };
 
   const remaining = preview?.total ?? 0;
+  const felInvoiceable = felInvoiceableAmount(
+    remaining,
+    (preview?.charges ?? [])
+      .filter((charge) => charge.id === 'service_charge')
+      .reduce((sum, charge) => sum + Number(charge.amount || 0), 0),
+  );
+  const felProblem = felCheckoutProblem(felEnabled, felExternal, felNit, felInvoiceable);
+  const felNitBlocked = felProblem !== null;
 
   // Auto-fill splits to match net total during render when total changes,
   // unless cashier has already edited inputs manually.
@@ -715,6 +745,7 @@ export default function PrepaidCheckoutModal({
 
   const handleConfirm = (paymentRows = payments) => {
     if (inFlightRef.current || locked) return;
+    if (!recovery && felNitBlocked) return;
     if (hasInvalidFixedDiscount) {
       toast.error(unitAdapter.maxDecimals === 0 ? t('fixedDiscountMinimum') : t('discountInvalid'));
       return;
@@ -828,10 +859,11 @@ export default function PrepaidCheckoutModal({
           }
         : null;
 
-    const submission: [PrepaidPayment[], number, PrepaidDiscount | null] = [
+    const submission: [PrepaidPayment[], number, PrepaidDiscount | null, FelIntent] = [
       splitLines,
       walletAmt,
       finalDiscount,
+      felIntent,
     ];
     lastSubmissionRef.current = submission;
     Promise.resolve(onConfirm(...submission))
@@ -890,18 +922,21 @@ export default function PrepaidCheckoutModal({
     const reservedWindow = reservePrintWindow?.();
     setPrintingReceipt(true);
     try {
+      const intent = lastSubmissionRef.current?.[3] ?? felIntent;
       if (onPrintBill) {
-        await onPrintBill(success.bill, reservedWindow);
+        await onPrintBill(success.bill, reservedWindow, intent);
         return;
       }
-      if (!currentTenant) {
+      const bill = success.bill;
+      const { result: fel, printWindow } = await withReservedPrintWindow(reservedWindow, () =>
+        currentTenant ? ensureFelBeforePrint(bill, intent) : Promise.resolve(null),
+      );
+      if (!currentTenant || !fel?.proceed) {
         if (reservedWindow && !reservedWindow.closed) reservedWindow.close();
         return;
       }
       const { usePrinterStore } = await import('@/hooks/usePrinter');
-      await usePrinterStore
-        .getState()
-        .printBill(success.bill, currentTenant, undefined, reservedWindow);
+      await usePrinterStore.getState().printBill(fel.bill, currentTenant, undefined, printWindow);
       toast.success(tOrders('printReceipt'));
     } catch {
       toast.error(tOrders('printReceiptFailed'));
@@ -916,6 +951,7 @@ export default function PrepaidCheckoutModal({
     (!recovery &&
       (taxLoading ||
         !preview ||
+        felNitBlocked ||
         hasInvalidFixedDiscount ||
         nonCashExceedsBalance ||
         totalPaymentMinor < remainingMinor ||
@@ -1110,9 +1146,12 @@ export default function PrepaidCheckoutModal({
     const shareReceipt = async () => {
       if (!success.customer?.phone) return;
       try {
+        const intent = lastSubmissionRef.current?.[3] ?? felIntent;
+        const fel = felEnabled ? await ensureFelBeforePrint(success.bill, intent) : null;
+        if (fel && !fel.proceed) return;
         const { shareBillViaWhatsApp } = await import('@/lib/whatsapp-share');
         const opened = await shareBillViaWhatsApp(
-          success.bill,
+          fel?.bill ?? success.bill,
           { phone: success.customer.phone, country_code: success.customer.country_code || '' },
           {
             business_name: currentTenant?.business_name || tCommon('businessNameFallback'),
@@ -2167,6 +2206,17 @@ export default function PrepaidCheckoutModal({
               }}
               statusBanner={stationStatusBanner}
             >
+              {felEnabled && (
+                <FelCheckoutFields
+                  nitInputId="prepaid-fel-nit-input"
+                  nit={felNit}
+                  onNitChange={setFelNit}
+                  external={felExternal}
+                  onExternalChange={setFelExternal}
+                  disabled={processing || Boolean(success)}
+                  problem={felProblem}
+                />
+              )}
               <Button
                 onClick={handlePrimarySubmit}
                 disabled={confirmDisabled}

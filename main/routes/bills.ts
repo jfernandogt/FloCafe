@@ -97,6 +97,7 @@ import {
   releaseTableIfUnoccupied,
 } from '../services/orders';
 import { computeBillItemRefundAllocations, type RefundBillRecord } from '../services/refund';
+import { felLockError, getBillFelViewSafe } from '../services/fel/fel-service';
 import {
   chargeIdsAfterToggle,
   getChargeDefinitions,
@@ -690,6 +691,7 @@ router.get('/:id', requirePermission('bills.read'), (req: Request, res: Response
           db,
           bill as unknown as CorrectionBill,
         ),
+        fel: getBillFelViewSafe(db, Number((bill as any).id)),
       },
     });
   } catch (error: any) {
@@ -4160,9 +4162,20 @@ router.post(
   }),
 );
 
+/** Answers 409 when the bill has an electronic invoice; discounts and charges then go through refunds. */
+function refuseFelLockedBill(req: Request, res: Response, next: () => void): void {
+  const locked = felLockError(getDatabase(), [String(req.params.id)]);
+  if (locked) {
+    res.status(locked.statusCode).json({ error: locked.message, code: locked.code });
+    return;
+  }
+  next();
+}
+
 router.post(
   ['/:id/applyDiscount', '/:id/discount'],
   requirePermission('bills.discount.apply'),
+  refuseFelLockedBill,
   asyncHandler(async (req: Request, res: Response) => {
     let operationCommitted = false;
     try {
@@ -4754,6 +4767,7 @@ router.post(
 router.patch(
   '/:id/charges',
   requirePermission('bills.discount.apply'),
+  refuseFelLockedBill,
   asyncHandler(async (req: Request, res: Response) => {
     let operationCommitted = false;
     let transactionBodyCompleted = false;

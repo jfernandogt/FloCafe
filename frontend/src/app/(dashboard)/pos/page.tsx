@@ -76,6 +76,12 @@ import {
 } from '@/lib/api';
 import { getCurrencySymbol, getCountryByCode } from '@/lib/countries';
 import { resolveScannedProduct } from '@/lib/scale-barcode';
+import {
+  FEL_INVOICE_HERE,
+  ensureFelForPrint,
+  withReservedPrintWindow,
+  type FelIntent,
+} from '@/lib/fel';
 import { productNeedsCustomizer, scannedVariantNeedsCustomizer } from '@/lib/product-variants';
 import { fractionalQuantityStep, roundToQuantityPrecision } from '@/lib/utils';
 import {
@@ -1458,22 +1464,35 @@ export default function POSPage() {
     return data.bill as Bill;
   };
 
+  /** Paid bills are certified (FEL) first, even when auto-print then skips the ticket. */
   const printBillForTenant = async (
-    bill: Bill | Bill[],
+    target: Bill | Bill[],
     force = false,
     reservedWindow?: Window | null,
     originContext?: SupportErrorContextSnapshot,
+    felIntent: FelIntent = FEL_INVOICE_HERE,
   ) => {
     const origin = originContext || readLiveSupportContext();
-    if (!currentTenant || !checkSessionCurrent(origin) || (!force && !autoPrintBill)) {
+    const closeReservedWindow = () => {
       if (reservedWindow && !reservedWindow.closed) reservedWindow.close();
+    };
+    if (!currentTenant || !checkSessionCurrent(origin)) {
+      closeReservedWindow();
       return;
     }
+    const { result: fel, printWindow } = await withReservedPrintWindow(reservedWindow, () =>
+      ensureFelForPrint(target, felIntent),
+    );
+    if (!fel.proceed || !checkSessionCurrent(origin) || (!force && !autoPrintBill)) {
+      closeReservedWindow();
+      return;
+    }
+    const bill = fel.bill;
 
     try {
       const printWarnings = Array.isArray(bill)
-        ? await printBills(bill, currentTenant, undefined, reservedWindow)
-        : await printBill(bill, currentTenant, undefined, reservedWindow);
+        ? await printBills(bill, currentTenant, undefined, printWindow)
+        : await printBill(bill, currentTenant, undefined, printWindow);
       showPrintWarningsToast(printWarnings);
     } catch (err) {
       if (isPrintCancelledOnTenantChangeError(err)) return;
@@ -2971,6 +2990,7 @@ export default function POSPage() {
     payments: PrepaidPayment[],
     walletAmount: number,
     discount: PrepaidDiscount | null,
+    felIntent: FelIntent = FEL_INVOICE_HERE,
   ) => {
     setSubmitting(true);
     const originContext = readLiveSupportContext();
@@ -3520,6 +3540,7 @@ export default function POSPage() {
         false,
         undefined,
         originContext,
+        felIntent,
       );
       if (!isSessionCurrent()) return;
       return {
@@ -3893,7 +3914,7 @@ export default function POSPage() {
     }
   };
 
-  const handlePaymentComplete = async () => {
+  const handlePaymentComplete = async (result?: { felIntent: FelIntent }) => {
     const originContext = readLiveSupportContext();
     const isSessionCurrent = () => checkSessionCurrent(originContext);
 
@@ -3915,6 +3936,7 @@ export default function POSPage() {
           false,
           undefined,
           originContext,
+          result?.felIntent,
         );
       } catch {
         if (isSessionCurrent()) {
@@ -4268,9 +4290,13 @@ export default function POSPage() {
     return expectedBrowserPrint ? printerService.reserveBrowserPrintWindow() : undefined;
   };
 
-  const handleModalPrintBill = async (bill: Bill | Bill[], reservedWindow?: Window | null) => {
+  const handleModalPrintBill = async (
+    bill: Bill | Bill[],
+    reservedWindow?: Window | null,
+    felIntent: FelIntent = FEL_INVOICE_HERE,
+  ) => {
     const originContext = readLiveSupportContext();
-    await printBillForTenant(bill, true, reservedWindow, originContext);
+    await printBillForTenant(bill, true, reservedWindow, originContext, felIntent);
   };
 
   return (

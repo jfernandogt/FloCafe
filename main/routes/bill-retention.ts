@@ -212,6 +212,8 @@ function assess(db: Db, id: string) {
     !countBillRows('payment_transaction_ref_conflicts') &&
     !countBillRows('payment_idempotency') &&
     !countBillRows('refund_idempotency') &&
+    !countBillRows('fel_documents') &&
+    !countBillRows('fel_external_sales') &&
     count('SELECT COUNT(*) AS n FROM bills WHERE order_id = ?', bill.order_id) === 1;
   const impact: BillRetentionImpact = {
     archived: Boolean(bill.archived_at),
@@ -262,6 +264,17 @@ router.post('/:id/retention', permission, readPermission, (req, res) => {
       const assessment = assess(db, String(req.params.id));
       if (!assessment) return 404;
       const { bill, impact, customerId } = assessment;
+      // Invoice history, including a sale invoiced on the SAT portal, outlives the bill row.
+      if (
+        action === 'delete' &&
+        db
+          .prepare(
+            `SELECT 1 FROM fel_documents WHERE bill_id = ?
+             UNION ALL SELECT 1 FROM fel_external_sales WHERE bill_id = ? LIMIT 1`,
+          )
+          .get(bill.id, bill.id)
+      )
+        return 'fel_bill_has_documents';
       if (action === 'archive' && impact.archived) return 409;
       if (action === 'restore' && !impact.archived) return 409;
       if (action === 'archive' && !impact.canArchive) return 409;
@@ -325,6 +338,12 @@ router.post('/:id/retention', permission, readPermission, (req, res) => {
     })
     .immediate();
   if (status === 404) return res.status(status).json({ error: 'Bill not found' });
+  if (status === 'fel_bill_has_documents') {
+    return res.status(409).json({
+      error: 'This bill has electronic invoice documents and cannot be deleted',
+      code: status,
+    });
+  }
   if (status === 409) {
     return res.status(status).json({ error: 'Bill retention action is no longer available' });
   }
