@@ -39,7 +39,11 @@ import {
   truncateShapedLine,
   type PrintWarning,
 } from './formatting-helpers';
-import { buildBillPrintContext, buildBillPrintData } from './document-classic';
+import {
+  buildBillPrintContext,
+  buildBillPrintData,
+  itemHeaderRasterLayout,
+} from './document-classic';
 import {
   buildBillDocument,
   getBlock,
@@ -389,7 +393,24 @@ export function renderBillDocumentToCompactLines(
       fractionDigits,
     );
     const nameLen = itemNameWidth(cols, amtLen);
-    lines.push(compactItemHeader(items, nameLen, amtLen, options.language, options.capabilities));
+    const headerStart = lines.length;
+    const headerLine = compactItemHeader(
+      items,
+      nameLen,
+      amtLen,
+      options.language,
+      options.capabilities,
+    );
+    const headerSource = [
+      labelOf(items.header.item),
+      labelOf(items.header.quantity),
+      labelOf(items.header.amount),
+    ];
+    lines.push(headerLine);
+    // A rasterized header must keep the item-row columns, not space padding.
+    markGroup('item-table-header', headerStart, [headerSource.join(' ')], [headerLine], false, [
+      itemHeaderRasterLayout(headerSource, nameLen, amtLen, cols),
+    ]);
     lines.push(dash);
 
     for (const [rowIndex, row] of items.rows.entries()) {

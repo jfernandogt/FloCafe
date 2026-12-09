@@ -329,6 +329,23 @@ function classicItemHeader(
   return item + qty + ' '.repeat(Math.max(0, amtLen - displayCellWidth(amount))) + amount;
 }
 
+/** Raster layout for the item-table header, using the item-row column ratios. */
+export function itemHeaderRasterLayout(
+  labels: readonly string[],
+  nameLen: number,
+  amtLen: number,
+  cols: number,
+): RasterTextLayout {
+  return {
+    kind: 'financial-item',
+    columns: [
+      { text: labels[0] ?? '', align: 'left', widthRatio: nameLen / cols },
+      { text: labels[1] ?? '', align: 'left', widthRatio: 4 / cols },
+      { text: labels[2] ?? '', align: 'right', widthRatio: amtLen / cols },
+    ],
+  };
+}
+
 /** Map a PrintDocument onto classic token-line layout. */
 export function renderBillDocumentToClassicLines(
   document: PrintDocument,
@@ -758,17 +775,32 @@ export function renderBillDocumentToClassicLines(
           fractionDigits,
         );
         const nameLen = itemNameWidth(cols, amtLen);
-        segment.main.push(
-          classicItemHeader(block, nameLen, amtLen, options.language, options.capabilities),
+        const headerStart = segment.main.length;
+        const headerLine = classicItemHeader(
+          block,
+          nameLen,
+          amtLen,
+          options.language,
+          options.capabilities,
         );
-        segment.sourceLines.main.push(
-          [
-            labelOf(block.header.item),
-            labelOf(block.header.quantity),
-            labelOf(block.header.amount),
-          ].join(' '),
-        );
-        segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
+        const headerSource = [
+          labelOf(block.header.item),
+          labelOf(block.header.quantity),
+          labelOf(block.header.amount),
+        ];
+        segment.main.push(headerLine);
+        segment.sourceLines.main.push(headerSource.join(' '));
+        segment.sourceControlLines.main.push(headerLine);
+        // A rasterized header must keep the item-row columns, not space padding.
+        segment.groups.push({
+          groupId: 'item-table-header',
+          start: headerStart,
+          count: 1,
+          sourceLines: [headerSource.join(' ')],
+          sourceControlLines: [headerLine],
+          sourceLayouts: [itemHeaderRasterLayout(headerSource, nameLen, amtLen, cols)],
+          financialSourceLines: [false],
+        });
         segment.main.push(dash);
         segment.sourceLines.main.push(dash);
         segment.sourceControlLines.main.push(dash);

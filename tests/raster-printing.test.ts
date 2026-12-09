@@ -1677,6 +1677,82 @@ async function run(): Promise<void> {
     unpricedAddonReceipt.warnings.some((warning) => warning.kind === 'financial'),
     false,
   );
+  const spanishHeaderCaps = capabilitiesForPrinter(
+    resolvePrinterProfile({ profileId: 'generic-escpos-80' }),
+    'cols-48',
+  );
+  for (const [template, renderReceipt] of [
+    ['classic', renderClassicReceiptViaDocument],
+    ['compact', renderCompactReceiptViaDocument],
+  ] as const) {
+    const spanishReceipt = renderReceipt(
+      {
+        items: [
+          {
+            product_name: 'Comida',
+            quantity: 1,
+            total: 150,
+            addons: [],
+            special_instructions: null,
+          },
+        ],
+      },
+      {
+        total: 150,
+        subtotal: 150,
+        discount_amount: 0,
+        tax_amount: 0,
+        delivery_charge: 0,
+        packaging_charge: 0,
+        payment_details: '[]',
+      },
+      { country: 'GT', currency_symbol: 'Q', name: 'Cafe', customer_name: '', customer_phone: '' },
+      {
+        columns: 48,
+        language: 'es',
+        isReprint: false,
+        useUnicode: false,
+        arabicShaping: false,
+        cutMode: 'full',
+        capabilities: spanishHeaderCaps,
+      },
+    );
+    const spanishHeaderRequests: any[] = [];
+    await renderUnsupportedRasterLines(
+      {
+        render: async (rasterRequest) => {
+          spanishHeaderRequests.push(rasterRequest);
+          return {
+            version: 1 as const,
+            requestId: (rasterRequest as any).requestId,
+            ok: true as const,
+            unit: {
+              unitId: (rasterRequest as any).requestId,
+              financial: false,
+              complete: true,
+              bands: [twoRows],
+            },
+          };
+        },
+      },
+      spanishReceipt.lines,
+      spanishHeaderCaps,
+      `spanish-header-${template}`,
+      spanishReceipt.rasterGroups,
+    );
+    const headerRequest = spanishHeaderRequests.find((request) => request.text.includes('Ítem'));
+    assert.ok(headerRequest, `${template}: Spanish item header should be rasterized`);
+    assert.deepEqual(
+      headerRequest.layout?.columns.map((column: any) => [column.text, column.align]),
+      [
+        ['Ítem', 'left'],
+        ['Cant.', 'left'],
+        ['Monto', 'right'],
+      ],
+      `${template}: rasterized item header must keep the item-row column layout`,
+    );
+    assert.equal(headerRequest.financial, false);
+  }
   const frontendPrintDocument = loadFrontendPrintDocument();
   const parityOrder = {
     order_number: 'JP-1',
