@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "Naka-off ang pag-print ng KOT sa itaas, kaya walang epekto ito.",
     "autoPrintKotHint": "I-print ang KOT kapag nailagay ang order",
     "kotItemsOnly": "Maikling kitchen ticket (mga item lang)",
-    "kotItemsOnlyHint": "Ipinapakita lang ng kitchen ticket ang uri ng order, mga tala at mga item: walang numero ng order, mesa, istasyon o oras.",
+    "kotItemsOnlyHint": "Ipinapakita lang ng kitchen ticket ang numero ng order, customer, uri ng order, mga tala at mga item: walang mesa, istasyon o oras.",
     "backupCreated": "Matagumpay na nagawa ang backup",
     "backupDeleteFailed": "Nabigong tanggalin ang backup",
     "backupDeleted": "Tinanggal ang backup",

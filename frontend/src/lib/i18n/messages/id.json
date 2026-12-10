@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "Pencetakan KOT dinonaktifkan di atas, jadi ini tidak berpengaruh.",
     "autoPrintKotHint": "Cetak KOT saat pesanan dibuat",
     "kotItemsOnly": "Tiket dapur singkat (hanya item)",
-    "kotItemsOnlyHint": "Tiket dapur hanya menampilkan jenis pesanan, catatan, dan item: tanpa nomor pesanan, meja, stasiun, atau waktu.",
+    "kotItemsOnlyHint": "Tiket dapur hanya menampilkan nomor pesanan, pelanggan, jenis pesanan, catatan, dan item: tanpa meja, stasiun, atau waktu.",
     "backupCreated": "Cadangan berhasil dibuat",
     "backupDeleteFailed": "Gagal menghapus cadangan",
     "backupDeleted": "Cadangan dihapus",

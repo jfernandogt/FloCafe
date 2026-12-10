@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "KOT yazdırma yukarıda kapatıldığı için bunun etkisi yoktur.",
     "autoPrintKotHint": "Sipariş verildiğinde otomatik mutfak fişi basar",
     "kotItemsOnly": "Kısa mutfak fişi (yalnızca ürünler)",
-    "kotItemsOnlyHint": "Mutfak fişleri yalnızca sipariş türünü, notları ve ürünleri gösterir: sipariş numarası, masa, istasyon veya saat olmadan.",
+    "kotItemsOnlyHint": "Mutfak fişleri yalnızca sipariş numarasını, müşteriyi, sipariş türünü, notları ve ürünleri gösterir: masa, istasyon veya saat olmadan.",
     "backupCreated": "Yedekleme başarıyla oluşturuldu",
     "backupDeleteFailed": "Yedek silinemedi",
     "backupDeleted": "Yedek silindi",

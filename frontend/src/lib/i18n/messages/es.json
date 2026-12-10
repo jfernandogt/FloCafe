@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "La impresión de KOT está desactivada más arriba, así que esto no tiene efecto.",
     "autoPrintKotHint": "Imprime el ticket de cocina cuando se confirma el pedido",
     "kotItemsOnly": "Comanda corta (solo ítems)",
-    "kotItemsOnlyHint": "Las comandas de cocina muestran solo el tipo de pedido, las notas y los ítems: sin número de pedido, mesa, estación ni hora.",
+    "kotItemsOnlyHint": "Las comandas de cocina muestran solo el número de pedido, el cliente, el tipo de pedido, las notas y los ítems: sin mesa, estación ni hora.",
     "backupCreated": "Backup creado correctamente",
     "backupDeleteFailed": "No se pudo eliminar el backup",
     "backupDeleted": "Backup eliminado",

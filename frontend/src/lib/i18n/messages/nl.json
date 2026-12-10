@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "KOT afdrukken is hierboven uitgeschakeld, dus dit heeft geen effect.",
     "autoPrintKotHint": "Druk KOT af wanneer de bestelling is geplaatst",
     "kotItemsOnly": "Korte keukenbon (alleen artikelen)",
-    "kotItemsOnlyHint": "Keukenbonnen tonen alleen het besteltype, notities en artikelen: geen bestelnummer, tafel, station of tijd.",
+    "kotItemsOnlyHint": "Keukenbonnen tonen alleen het bestelnummer, de klant, het besteltype, notities en artikelen: geen tafel, station of tijd.",
     "backupCreated": "Back-up is succesvol gemaakt",
     "backupDeleteFailed": "Kan de back-up niet verwijderen",
     "backupDeleted": "Back-up verwijderd",

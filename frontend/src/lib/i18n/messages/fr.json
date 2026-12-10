@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "L’impression des bons de cuisine est désactivée ci-dessus ; ce paramètre n’a donc aucun effet.",
     "autoPrintKotHint": "Imprimer le bon de cuisine lorsque la commande est passée",
     "kotItemsOnly": "Bon de cuisine court (articles seulement)",
-    "kotItemsOnlyHint": "Les bons de cuisine n’affichent que le type de commande, les notes et les articles : sans numéro de commande, table, poste ni heure.",
+    "kotItemsOnlyHint": "Les bons de cuisine n’affichent que le numéro de commande, le client, le type de commande, les notes et les articles : sans table, poste ni heure.",
     "backupCreated": "Sauvegarde créée avec succès",
     "backupDeleteFailed": "Impossible de supprimer la sauvegarde",
     "backupDeleted": "Sauvegarde supprimée",

@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "KOT printing is turned off above, so this has no effect.",
     "autoPrintKotHint": "Print KOT when order is placed",
     "kotItemsOnly": "Short kitchen ticket (items only)",
-    "kotItemsOnlyHint": "Kitchen tickets show only the order type, notes and items: no order number, table, station or time.",
+    "kotItemsOnlyHint": "Kitchen tickets show only the order number, customer, order type, notes and items: no table, station or time.",
     "backupCreated": "Backup created successfully",
     "backupDeleteFailed": "Failed to delete backup",
     "backupDeleted": "Backup deleted",

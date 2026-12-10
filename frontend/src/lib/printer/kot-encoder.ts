@@ -171,7 +171,9 @@ export function buildKotBytes(
   // KOT Banner
   if (!itemsOnly) {
     enc.align('center').bold(true);
-    writeKotHeaderText(label('print.kot.banner'), 'KITCHEN ORDER TICKET', { isBanner: true });
+    writeKotHeaderText(label('print.kot.banner'), 'KITCHEN ORDER TICKET', {
+      isBanner: true,
+    });
     enc.width(1).height(1).bold(false);
   }
 
@@ -188,7 +190,11 @@ export function buildKotBytes(
     );
     if (safeLargeOrderNum && safeLargeOrderNum !== '[UNSUPPORTED]') {
       const layout = layoutStyledUnit(
-        { text: `#${safeLargeOrderNum}`, widthMultiplier: 2, field: 'order number banner' },
+        {
+          text: `#${safeLargeOrderNum}`,
+          widthMultiplier: 2,
+          field: 'order number banner',
+        },
         {
           logicalColumns: cols,
           direction: 'ltr',
@@ -214,7 +220,7 @@ export function buildKotBytes(
     );
   }
   const orderNumber = String(order.order_number);
-  if (!itemsOnly) {
+  if (!itemsOnly || orderNumber.trim().length > 0) {
     writeKotHeaderText(
       formatOrderNumber(label('pos.orderNumber'), orderNumber),
       `Order #${thermalSafeMetadataValue(orderNumber, language, arabicShaping, opts.capabilities)}`,
@@ -245,6 +251,14 @@ export function buildKotBytes(
     ).newline();
   } else {
     writeKotHeaderText(localizedOrderType, fallbackOrderType);
+  }
+
+  const customerName = String(order.customer?.name ?? '').trim();
+  if (itemsOnly && customerName) {
+    writeKotHeaderText(
+      `${label('pos.customer')}: ${customerName}`,
+      `Customer: ${thermalSafeMetadataValue(customerName, language, arabicShaping, opts.capabilities)}`,
+    );
   }
 
   if (order.customer && !itemsOnly) {
@@ -489,7 +503,11 @@ function thermalRule(
     capabilities.shaping.arabic &&
     capabilities.encoding.codePages.every((codePage) => codePage === 'ascii')
   ) {
-    (enc as ReceiptPrinterEncoder & { raw: (data: Uint8Array) => ReceiptPrinterEncoder })
+    (
+      enc as ReceiptPrinterEncoder & {
+        raw: (data: Uint8Array) => ReceiptPrinterEncoder;
+      }
+    )
       .raw(new TextEncoder().encode(character.repeat(columns)))
       .newline();
     return;
