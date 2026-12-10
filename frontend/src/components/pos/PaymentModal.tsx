@@ -29,6 +29,7 @@ import {
   SplitCheckModal,
   MIN_CHECKS as MIN_EQUAL_SHARE_PAYERS,
   MAX_CHECKS as MAX_EQUAL_SHARE_PAYERS,
+  SPLITTABLE_ORDER_TYPES,
 } from '@/components/pos/SplitCheckModal';
 import { resolveTaxComponents } from '@/lib/printer/tax-components';
 import { useCartStore } from '@/store/cart';
@@ -598,7 +599,7 @@ export default function PaymentModal({
   const splitCheckItems = (bill.order?.items || []).filter(
     (item) => !['cancelled', 'voided', 'void_adjustment', 'refunded'].includes(item.status),
   );
-  // Split checks divide an untouched dine-in bill into separately payable
+  // Split checks divide an untouched dine-in or takeaway bill into separately payable
   // checks; the backend refuses anything else (POST /bills/:id/split-check).
   // Reasons are deterministic and visible as text, so the section explains the
   // state instead of silently hiding a usable control.
@@ -636,8 +637,8 @@ export default function PaymentModal({
     ) {
       return { reason: 'splitCheckBeforePaymentOnly' } as const;
     }
-    // 4. The authoritative projection must be dine-in.
-    if (bill.order?.type !== undefined && bill.order?.type !== 'dine_in') {
+    // 4. The authoritative projection must be dine-in or takeaway.
+    if (bill.order?.type !== undefined && !SPLITTABLE_ORDER_TYPES.has(bill.order.type)) {
       return { reason: 'splitCheckDineInOnly' } as const;
     }
     // 5.-6. Eligible units are positive safe integers totalling at least two.
@@ -1680,7 +1681,7 @@ export default function PaymentModal({
         !canReadBills ||
         !canGenerateBill ||
         !untouchedUnpaid ||
-        splitOrder?.type !== 'dine_in' ||
+        !SPLITTABLE_ORDER_TYPES.has(splitOrder?.type ?? '') ||
         !divisible
       ) {
         setSplitOpenReason(
@@ -1688,7 +1689,7 @@ export default function PaymentModal({
             ? 'splitCheckPermissionRequired'
             : !untouchedUnpaid
               ? 'splitCheckBeforePaymentOnly'
-              : splitOrder?.type !== 'dine_in'
+              : !SPLITTABLE_ORDER_TYPES.has(splitOrder?.type ?? '')
                 ? 'splitCheckDineInOnly'
                 : !wholeUnits
                   ? 'splitCheckWholeUnitsOnly'

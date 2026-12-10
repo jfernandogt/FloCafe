@@ -1270,7 +1270,7 @@
     "splitCheckPermissionRequired": "You do not have permission to split checks.",
     "splitCheckResolvePaymentFirst": "Finish or resolve the current payment before splitting.",
     "splitCheckBeforePaymentOnly": "Split checks before any payment is recorded.",
-    "splitCheckDineInOnly": "Only dine-in checks can be split.",
+    "splitCheckDineInOnly": "Only dine-in and takeaway checks can be split.",
     "splitCheckWholeUnitsOnly": "Splitting requires whole item quantities.",
     "splitCheckTwoUnitsRequired": "At least two eligible item units are required.",
     "splitCheckCheckAvailability": "Check availability",

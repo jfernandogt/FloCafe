@@ -1270,7 +1270,7 @@
     "splitCheckPermissionRequired": "No tiene permiso para dividir cuentas.",
     "splitCheckResolvePaymentFirst": "Termine o resuelva el pago actual antes de dividir.",
     "splitCheckBeforePaymentOnly": "Las cuentas se dividen antes de registrar cualquier pago.",
-    "splitCheckDineInOnly": "Solo se pueden dividir cuentas para consumir en el local.",
+    "splitCheckDineInOnly": "Solo se pueden dividir cuentas para consumir en el local o para llevar.",
     "splitCheckWholeUnitsOnly": "La división requiere cantidades enteras de ítems.",
     "splitCheckTwoUnitsRequired": "Se requieren al menos dos unidades de ítems elegibles.",
     "splitCheckCheckAvailability": "Verificar disponibilidad",
