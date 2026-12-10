@@ -18,7 +18,7 @@ import { useTranslations } from 'use-intl';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import toast from 'react-hot-toast';
 import type { Table, Order, Bill, OrderItem } from '@/lib/types';
-import { SplitCheckModal } from '@/components/pos/SplitCheckModal';
+import { SPLITTABLE_ORDER_TYPES, SplitCheckModal } from '@/components/pos/SplitCheckModal';
 import { useAuthStore } from '@/store/auth';
 import { isPrintCancelledOnTenantChangeError, usePrinterStore } from '@/hooks/usePrinter';
 import { showPrintWarningsToast } from '@/lib/printer/warnings-toast';
@@ -411,7 +411,7 @@ export default function TableCheckoutModal({
           (item) => Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0,
         ) &&
         splitItems.reduce((total, item) => total + Number(item.quantity), 0) >= 2;
-      if (splitOrder?.type !== 'dine_in' || !hasDivisibleItems) {
+      if (!SPLITTABLE_ORDER_TYPES.has(splitOrder?.type ?? '') || !hasDivisibleItems) {
         toast.error(t('splitCheckFailed'));
         return;
       }
@@ -691,7 +691,7 @@ export default function TableCheckoutModal({
                     <div className="flex shrink-0 gap-2">
                       {splitChecksEnabled &&
                         canReadBills &&
-                        order.type === 'dine_in' &&
+                        SPLITTABLE_ORDER_TYPES.has(order.type) &&
                         bill.payment_status === 'unpaid' &&
                         Number(bill.paid_amount || 0) === 0 &&
                         !bill.payment_details && (
@@ -740,7 +740,7 @@ export default function TableCheckoutModal({
             {splitBills.length === 0 &&
               splitChecksEnabled &&
               canReadBills &&
-              order.type === 'dine_in' &&
+              SPLITTABLE_ORDER_TYPES.has(order.type) &&
               (!order.bill ||
                 (order.bill.payment_status === 'unpaid' &&
                   Number(order.bill.paid_amount || 0) === 0 &&

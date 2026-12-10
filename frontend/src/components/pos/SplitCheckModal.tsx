@@ -21,6 +21,7 @@ type SplitMode = 'table' | 'guest';
 // Bounds shared with the equal-share payer count: both divide one check into a
 // small, bounded number of parts.
 export const MIN_CHECKS = 2;
+export const SPLITTABLE_ORDER_TYPES: ReadonlySet<string> = new Set(['dine_in', 'takeaway']);
 export const MAX_CHECKS = 20;
 const MAX_LABEL_LENGTH = 40;
 

@@ -2061,7 +2061,9 @@ function splitSourceAllocationError(): Error {
   });
 }
 
-// Split an unpaid dine-in bill into independently payable guest checks. An
+const SPLITTABLE_ORDER_TYPES = new Set(['dine_in', 'takeaway']);
+
+// Split an unpaid dine-in or takeaway bill into independently payable guest checks. An
 // untouched unpaid group child splits again; paid siblings are never the source.
 router.post(
   '/:id/split-check',
@@ -2085,8 +2087,10 @@ router.post(
         const txnOrder = db
           .prepare('SELECT * FROM orders WHERE id = ?')
           .get(txnSource.order_id) as any;
-        if (txnOrder?.type !== 'dine_in')
-          throw Object.assign(new Error('Only dine-in checks can be split'), { statusCode: 400 });
+        if (!SPLITTABLE_ORDER_TYPES.has(txnOrder?.type))
+          throw Object.assign(new Error('Only dine-in and takeaway checks can be split'), {
+            statusCode: 400,
+          });
         if (
           txnSource.payment_status !== 'unpaid' ||
           Number(txnSource.paid_amount || 0) !== 0 ||
