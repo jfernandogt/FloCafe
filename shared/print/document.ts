@@ -146,7 +146,12 @@ export interface TaxComponentSnapshot {
 export interface FelPrintSnapshot {
   mode: 'certified' | 'contingency' | 'external' | 'voided';
   title: string;
-  emitter: { nombreComercial: string; razonSocial: string; nit: string; direccion: string };
+  emitter: {
+    nombreComercial: string;
+    razonSocial: string;
+    nit: string;
+    direccion: string;
+  };
   rows: { label: string; value: string }[];
   phrases: string[];
   legend: string | null;
@@ -269,7 +274,10 @@ export interface BusinessHeaderBlock {
   readonly phone: DirectionalText | null;
   readonly instagramHandle: DirectionalText | null;
   /** Tax registration line, present per merchant flag + tax applicability. */
-  readonly taxId: { readonly label: SemanticLabel; readonly value: DirectionalText } | null;
+  readonly taxId: {
+    readonly label: SemanticLabel;
+    readonly value: DirectionalText;
+  } | null;
   /** Label used when the business phone renders as a labeled contact line. */
   readonly phoneLabel: SemanticLabel | null;
   readonly logo?: string | null;
@@ -296,7 +304,10 @@ export interface DocumentMetaBlock {
   /** Canonical stored timestamp; presentation formatting is a renderer duty. */
   readonly timestamp: DirectionalText;
   /** Table reference with its (uninterpolated) label concept. */
-  readonly table: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
+  readonly table: {
+    readonly label: SemanticLabel;
+    readonly name: DirectionalText;
+  } | null;
 }
 
 /** Customer identity lines (name / number / delivery address), when present and shown. */
@@ -377,24 +388,51 @@ export interface TotalsBlock {
   readonly kind: 'totals';
   readonly direction: TextDirection;
   readonly subtotal: { readonly label: SemanticLabel; readonly amount: number };
-  readonly discount: { readonly label: SemanticLabel; readonly amount: number } | null;
+  readonly discount: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  } | null;
   /** Flat tax line, present only when no breakdown lines are emitted. */
-  readonly tax: { readonly label: SemanticLabel; readonly amount: number } | null;
+  readonly tax: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  } | null;
   /** Flat service-charge line, present when the server snapshot carries a nonzero charge. */
-  readonly serviceCharge: { readonly label: SemanticLabel; readonly amount: number } | null;
+  readonly serviceCharge: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  } | null;
   /** Flat delivery-charge line, present when the snapshot carries a nonzero charge. */
-  readonly deliveryCharge: { readonly label: SemanticLabel; readonly amount: number } | null;
+  readonly deliveryCharge: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  } | null;
   /** Flat packaging-charge line, present when the snapshot carries a nonzero charge. */
-  readonly packagingCharge: { readonly label: SemanticLabel; readonly amount: number } | null;
+  readonly packagingCharge: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  } | null;
   /**
    * Itemised engine charges, passed through verbatim for the renderers that
    * print merchant-named surcharges the semantic-label catalog cannot name.
    */
   readonly chargesBreakdown: string | null;
-  readonly grandTotal: { readonly label: SemanticLabel; readonly amount: number };
-  readonly pointsRedeemed: { readonly label: SemanticLabel; readonly points: number } | null;
-  readonly pointsEarned: { readonly label: SemanticLabel; readonly points: number } | null;
-  readonly pointsBalance: { readonly label: SemanticLabel; readonly points: number } | null;
+  readonly grandTotal: {
+    readonly label: SemanticLabel;
+    readonly amount: number;
+  };
+  readonly pointsRedeemed: {
+    readonly label: SemanticLabel;
+    readonly points: number;
+  } | null;
+  readonly pointsEarned: {
+    readonly label: SemanticLabel;
+    readonly points: number;
+  } | null;
+  readonly pointsBalance: {
+    readonly label: SemanticLabel;
+    readonly points: number;
+  } | null;
 }
 
 /** Captured payment lines; unknown methods keep their raw code as literal. */
@@ -408,9 +446,15 @@ export interface PaymentsBlock {
     readonly label: SemanticLabel;
     readonly amount: number;
     /** Cash received row, present only when the payment was over-tendered. */
-    readonly tendered?: { readonly label: SemanticLabel; readonly amount: number };
+    readonly tendered?: {
+      readonly label: SemanticLabel;
+      readonly amount: number;
+    };
     /** Change row, present only when the persisted change is positive. */
-    readonly change?: { readonly label: SemanticLabel; readonly amount: number };
+    readonly change?: {
+      readonly label: SemanticLabel;
+      readonly amount: number;
+    };
   }[];
 }
 
@@ -918,7 +962,7 @@ export interface KotPrintData {
   readonly order: KotOrderSnapshot;
   readonly items: readonly KotItemSnapshot[];
   readonly showLargeOrderNumber?: boolean;
-  /** Item-list ticket: only the order type and notes remain in the header, no footer. */
+  /** Item-list ticket: only order number, customer, type and notes remain in the header, no footer. */
   readonly itemsOnly?: boolean;
 }
 
@@ -933,21 +977,30 @@ export interface KotHeaderBlock {
   readonly orderNumber: DirectionalText;
   /** Whether the KOT header should render a large bold order number callout banner. */
   readonly showLargeOrderNumber?: boolean;
-  /** Item-list ticket: only the order type and notes render from this header. */
+  /** Item-list ticket: only order number, customer, type and notes render from this header. */
   readonly itemsOnly?: boolean;
   /** Table reference with its (uninterpolated) label concept. */
-  readonly table: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
+  readonly table: {
+    readonly label: SemanticLabel;
+    readonly name: DirectionalText;
+  } | null;
   readonly orderType: {
     readonly label: SemanticLabel;
     readonly value: DirectionalText;
     readonly code: string;
   } | null;
-  readonly customer: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
+  readonly customer: {
+    readonly label: SemanticLabel;
+    readonly name: DirectionalText;
+  } | null;
   readonly timeLabel: SemanticLabel;
   /** Canonical stored timestamp; presentation formatting is a renderer duty. */
   readonly timestamp: DirectionalText;
   /** Order-level notes rendered as a highlighted banner above the items. */
-  readonly orderNotes?: { readonly label: SemanticLabel; readonly text: DirectionalText } | null;
+  readonly orderNotes?: {
+    readonly label: SemanticLabel;
+    readonly text: DirectionalText;
+  } | null;
 }
 
 /** Ordered kitchen item rows with addons and preparation instructions. */
@@ -1336,7 +1389,10 @@ export interface DeliverySlipPrintData {
   readonly items: readonly {
     readonly productName: string;
     readonly quantity: number;
-    readonly addons: readonly { readonly name: string; readonly quantity?: number }[];
+    readonly addons: readonly {
+      readonly name: string;
+      readonly quantity?: number;
+    }[];
     readonly specialInstructions: string;
   }[];
 }
@@ -1898,7 +1954,10 @@ export function buildDeliverySlipDocument(
   printContext: PrintContext,
 ): DeliverySlipDocument {
   const base = printContext.baseDirection;
-  const labels: LabelContext = { ctx: printContext, primary: printContext.languages[0] };
+  const labels: LabelContext = {
+    ctx: printContext,
+    primary: printContext.languages[0],
+  };
 
   const orderTypeCode = String(printData.order?.orderType ?? '').trim();
 

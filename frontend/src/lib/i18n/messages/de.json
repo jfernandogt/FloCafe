@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "KOT-Druck ist oben deaktiviert und hat daher keine Auswirkung.",
     "autoPrintKotHint": "KOT drucken, sobald eine Bestellung aufgegeben wird",
     "kotItemsOnly": "Kurzer Küchenbon (nur Artikel)",
-    "kotItemsOnlyHint": "Küchenbons zeigen nur Bestellart, Notizen und Artikel: keine Bestellnummer, kein Tisch, keine Station und keine Uhrzeit.",
+    "kotItemsOnlyHint": "Küchenbons zeigen nur Bestellnummer, Kunde, Bestellart, Notizen und Artikel: kein Tisch, keine Station und keine Uhrzeit.",
     "backupCreated": "Sicherung erfolgreich erstellt",
     "backupDeleteFailed": "Sicherung konnte nicht gelöscht werden",
     "backupDeleted": "Sicherung gelöscht",

@@ -12,7 +12,9 @@ function loadFrontendModules(): {
   loadLocaleMessages: (language: any) => Promise<unknown>;
 } {
   const path = require('node:path') as typeof import('node:path');
-  const moduleApi = require('node:module') as { _resolveFilename: (...args: any[]) => string };
+  const moduleApi = require('node:module') as {
+    _resolveFilename: (...args: any[]) => string;
+  };
   const originalResolveFilename = moduleApi._resolveFilename;
   moduleApi._resolveFilename = function (
     request: string,
@@ -43,7 +45,12 @@ function loadFrontendModules(): {
 }
 
 const items = [
-  { product_name: 'Pad Thai', quantity: 1, status: 'pending', special_instructions: 'no egg' },
+  {
+    product_name: 'Pad Thai',
+    quantity: 1,
+    status: 'pending',
+    special_instructions: 'no egg',
+  },
 ];
 const opts = {
   columns: 32,
@@ -52,7 +59,11 @@ const opts = {
   arabicShaping: false,
   cutMode: 'full' as const,
 };
-const baseOrder = { order_number: 'A-1', created_at: '2026-01-01 12:00:00', type: 'dine_in' };
+const baseOrder = {
+  order_number: 'A-1',
+  created_at: '2026-01-01 12:00:00',
+  type: 'dine_in',
+};
 
 const noNotes = renderKotViaDocument(baseOrder, items, 'Kitchen', opts);
 assert.ok(isKotDocument(noNotes.document));
@@ -63,7 +74,10 @@ assert.equal(
 );
 
 const withNotes = renderKotViaDocument(
-  { ...baseOrder, special_instructions: 'SEVERE PEANUT ALLERGY - pack cutlery separately' },
+  {
+    ...baseOrder,
+    special_instructions: 'SEVERE PEANUT ALLERGY - pack cutlery separately',
+  },
   items,
   'Kitchen',
   opts,
@@ -231,7 +245,11 @@ async function runAsyncTests() {
 
   await frontend.loadLocaleMessages('ar');
   const fallbackLabelBytes = frontend.kotEncoder.buildKotBytes(
-    { ...baseOrder, special_instructions: 'Pack cutlery separately', items } as any,
+    {
+      ...baseOrder,
+      special_instructions: 'Pack cutlery separately',
+      items,
+    } as any,
     {
       columns: 32,
       language: 'ar',
@@ -439,7 +457,13 @@ async function runAsyncTests() {
             unitId: request.requestId,
             financial: false,
             complete: true,
-            bands: [{ widthDots: 384, heightDots: 2, pixels: new Uint8Array(384 * 2) }],
+            bands: [
+              {
+                widthDots: 384,
+                heightDots: 2,
+                pixels: new Uint8Array(384 * 2),
+              },
+            ],
           },
         };
       },
@@ -638,6 +662,51 @@ async function runAsyncTests() {
         kotHtmlRtl,
       ),
     'generateKotHtml isolates .kot-order-banner as dir="ltr" inside RTL KOT tickets',
+  );
+
+  // 5. Items-only comanda keeps the order number and customer name
+  const comandaOrder = {
+    ...baseOrder,
+    type: 'takeaway',
+    table: { name: 'T9' },
+    customer: { name: 'Ana Lopez' },
+  };
+  const comandaDoc = renderKotViaDocument(
+    { ...comandaOrder, kot_items_only: true },
+    items,
+    'Kitchen',
+    {
+      ...opts,
+      useUnicode: true,
+    },
+  );
+  const comandaDocText = comandaDoc.lines.join('\n');
+  assert.ok(
+    comandaDocText.includes('Order #A-1') && comandaDocText.includes('Customer: Ana Lopez'),
+    'renderKotViaDocument items-only comanda shows order number and customer',
+  );
+  assert.ok(
+    !comandaDocText.includes('T9') && !comandaDocText.includes('Kitchen'),
+    'renderKotViaDocument items-only comanda still omits table and station',
+  );
+  const comandaBytesText = escPosToText(
+    frontend.kotEncoder.buildKotBytes({ ...comandaOrder, items } as any, {
+      ...opts,
+      useUnicode: true,
+      itemsOnly: true,
+    }),
+  );
+  assert.ok(
+    comandaBytesText.includes('Order #A-1') && comandaBytesText.includes('Customer: Ana'),
+    'buildKotBytes items-only comanda shows order number and customer',
+  );
+  assert.ok(!comandaBytesText.includes('T9'), 'buildKotBytes items-only comanda omits table');
+  const comandaHtml = frontend.kotWebPrint.generateKotHtml({ ...comandaOrder, items } as any, {
+    itemsOnly: true,
+  });
+  assert.ok(
+    comandaHtml.includes('A-1') && comandaHtml.includes('Ana Lopez') && !comandaHtml.includes('T9'),
+    'generateKotHtml items-only comanda shows order number and customer, not table',
   );
 }
 

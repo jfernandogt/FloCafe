@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "Uchapishaji wa KOT umezimwa hapo juu, kwa hivyo hii haina athari.",
     "autoPrintKotHint": "Chapisha KOT oda inapowekwa",
     "kotItemsOnly": "Tiketi fupi ya jikoni (bidhaa pekee)",
-    "kotItemsOnlyHint": "Tiketi za jikoni zinaonyesha aina ya oda, maelezo na bidhaa pekee: bila namba ya oda, meza, kituo wala muda.",
+    "kotItemsOnlyHint": "Tiketi za jikoni zinaonyesha namba ya oda, mteja, aina ya oda, maelezo na bidhaa pekee: bila meza, kituo wala muda.",
     "backupCreated": "Nakala rudufu imeundwa kikamilifu",
     "backupDeleteFailed": "Imeshindikana kufuta nakala rudufu",
     "backupDeleted": "Nakala rudufu imefutwa",

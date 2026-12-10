@@ -271,7 +271,61 @@ function kotHeaderLines(
     options.capabilities,
   );
 
+  const orderNumberLine = formatOrderNumberLabel(
+    header.orderNumberLabel,
+    header.orderNumber.text,
+    options.language,
+    options.arabicShaping,
+    options.capabilities,
+  );
+  const orderNumberSource = labelOf(header.orderNumberLabel).replace(
+    '{number}',
+    header.orderNumber.text,
+  );
+  const customer = header.customer
+    ? thermalSafeText(
+        `${labelOf(header.customer.label)}: ${header.customer.name.text}`,
+        `Customer: ${thermalSafeMetadataValue(header.customer.name.text, options.language, options.arabicShaping, options.capabilities)}`,
+        options.language,
+        options.arabicShaping,
+        options.capabilities,
+      )
+    : null;
+  const customerSource = header.customer
+    ? `${labelOf(header.customer.label)}: ${header.customer.name.text}`
+    : '';
+
   if (header.itemsOnly) {
+    if (header.orderNumber.text.trim().length > 0) {
+      lines.push(
+        '{BOLD}' +
+          truncateShapedLine(
+            orderNumberLine,
+            cols,
+            options.arabicShaping,
+            options.language,
+            options.capabilities,
+          ) +
+          '{/BOLD}',
+      );
+      sourceLines?.push(orderNumberSource);
+      sourceControlLines?.push(lines.at(-1) ?? '');
+    }
+    if (customer) {
+      lines.push(
+        '{BOLD}' +
+          truncateShapedLine(
+            customer,
+            cols,
+            options.arabicShaping,
+            options.language,
+            options.capabilities,
+          ) +
+          '{/BOLD}',
+      );
+      sourceLines?.push(customerSource);
+      sourceControlLines?.push(lines.at(-1) ?? '');
+    }
     if (orderType) {
       lines.push(
         truncateShapedLine(
@@ -313,7 +367,11 @@ function kotHeaderLines(
     if (safeLargeOrderNum && safeLargeOrderNum !== UNSUPPORTED_METADATA_PLACEHOLDER) {
       const largeBannerText = `#${safeLargeOrderNum}`;
       const layout = layoutStyledUnit(
-        { text: largeBannerText, widthMultiplier: 2, field: 'order number banner' },
+        {
+          text: largeBannerText,
+          widthMultiplier: 2,
+          field: 'order number banner',
+        },
         {
           logicalColumns: cols,
           direction: 'ltr',
@@ -355,20 +413,14 @@ function kotHeaderLines(
   sourceControlLines?.push(lines.at(-1) ?? '');
   lines.push(
     truncateShapedLine(
-      formatOrderNumberLabel(
-        header.orderNumberLabel,
-        header.orderNumber.text,
-        options.language,
-        options.arabicShaping,
-        options.capabilities,
-      ),
+      orderNumberLine,
       cols,
       options.arabicShaping,
       options.language,
       options.capabilities,
     ),
   );
-  sourceLines?.push(labelOf(header.orderNumberLabel).replace('{number}', header.orderNumber.text));
+  sourceLines?.push(orderNumberSource);
   sourceControlLines?.push(lines.at(-1) ?? '');
   if (table) {
     lines.push(
@@ -396,14 +448,7 @@ function kotHeaderLines(
     sourceLines?.push(`${labelOf(header.orderType!.label)}: ${header.orderType!.value.text}`);
     sourceControlLines?.push(lines.at(-1) ?? '');
   }
-  if (header.customer) {
-    const customer = thermalSafeText(
-      `${labelOf(header.customer.label)}: ${header.customer.name.text}`,
-      `Customer: ${thermalSafeMetadataValue(header.customer.name.text, options.language, options.arabicShaping, options.capabilities)}`,
-      options.language,
-      options.arabicShaping,
-      options.capabilities,
-    );
+  if (customer) {
     lines.push(
       truncateShapedLine(
         customer,
@@ -413,7 +458,7 @@ function kotHeaderLines(
         options.capabilities,
       ),
     );
-    sourceLines?.push(`${labelOf(header.customer.label)}: ${header.customer.name.text}`);
+    sourceLines?.push(customerSource);
     sourceControlLines?.push(lines.at(-1) ?? '');
   }
   lines.push(
@@ -582,7 +627,11 @@ export function renderKotDocumentToLines(
           lineIndex: rowStart,
           lineCount: lines.length - rowStart,
         };
-        options.rasterGroups.push({ ...group, sourceLines, sourceControlLines });
+        options.rasterGroups.push({
+          ...group,
+          sourceLines,
+          sourceControlLines,
+        });
       }
     }
   }

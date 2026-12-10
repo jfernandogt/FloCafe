@@ -257,8 +257,11 @@ export function generateKotHtml(order: Order, opts: KotWebPrintOptions = {}): st
   const containerOpen = `<div class="kot-container" lang="${escapeHtml(locale)}" dir="${base}" style="width:100%;max-width:${paperWidthCss};min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;text-align:start;padding:${padding};font-family:${fontFamily};font-size:${fontSize};line-height:1.4;color:#000;font-weight:600;">`;
 
   if (opts.itemsOnly) {
+    const customerName = String(order.customer?.name ?? '').trim();
     return `
     ${containerOpen}
+      ${cleanOrderNumber.length > 0 ? `<p style="margin:2px 0;font-weight:bold;">${formatOrderNumberLabel(tr('pos.orderNumber'), orderNumber, base)}</p>` : ''}
+      ${customerName ? `<p style="margin:2px 0;font-weight:bold;">${escapeHtml(tr('pos.customer'))}: ${directionalValue(directionalText(customerName, base), base)}</p>` : ''}
       ${orderTypeLine}
       ${orderNotesLine}
       <hr style="border:1px dashed #000;margin:${padding} 0;">

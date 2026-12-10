@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "上方已關閉廚房單列印，此設定無效。",
     "autoPrintKotHint": "下單時列印廚房單",
     "kotItemsOnly": "簡版廚房單（僅品項）",
-    "kotItemsOnlyHint": "廚房單只顯示訂單類型、備註和品項：不顯示訂單編號、桌號、工作站或時間。",
+    "kotItemsOnlyHint": "廚房單只顯示訂單編號、顧客、訂單類型、備註和品項：不顯示桌號、工作站或時間。",
     "backupCreated": "備份建立成功",
     "backupDeleteFailed": "刪除備份失敗",
     "backupDeleted": "備份已刪除",

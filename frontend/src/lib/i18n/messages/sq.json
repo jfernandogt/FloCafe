@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "Printimi KOT është çaktivizuar më lart, kështu që kjo nuk ka asnjë efekt.",
     "autoPrintKotHint": "Shtypni KOT kur bëhet porosia",
     "kotItemsOnly": "Biletë e shkurtër kuzhine (vetëm artikujt)",
-    "kotItemsOnlyHint": "Biletat e kuzhinës tregojnë vetëm llojin e porosisë, shënimet dhe artikujt: pa numër porosie, tavolinë, stacion apo orë.",
+    "kotItemsOnlyHint": "Biletat e kuzhinës tregojnë vetëm numrin e porosisë, klientin, llojin e porosisë, shënimet dhe artikujt: pa tavolinë, stacion apo orë.",
     "backupCreated": "Kopja rezerve u krijua me sukses",
     "backupDeleteFailed": "Kopja rezerve nuk mund të fshihej",
     "backupDeleted": "Kopja rezerve u fshi",

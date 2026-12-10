@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "上の設定でキッチン伝票印刷がオフのため、効果はありません。",
     "autoPrintKotHint": "注文受付時にキッチン伝票を印刷",
     "kotItemsOnly": "簡易キッチン伝票（品目のみ）",
-    "kotItemsOnlyHint": "キッチン伝票には注文種別、メモ、品目のみを表示します。注文番号、テーブル、ステーション、時刻は表示しません。",
+    "kotItemsOnlyHint": "キッチン伝票には注文番号、顧客、注文種別、メモ、品目のみを表示します。テーブル、ステーション、時刻は表示しません。",
     "backupCreated": "バックアップを作成しました",
     "backupDeleteFailed": "バックアップの削除に失敗しました",
     "backupDeleted": "バックアップを削除しました",

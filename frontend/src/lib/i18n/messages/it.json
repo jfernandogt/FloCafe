@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "La stampa KOT è disattivata sopra, quindi non ha effetto.",
     "autoPrintKotHint": "Stampa il KOT quando l'ordine è effettuato",
     "kotItemsOnly": "Comanda breve (solo articoli)",
-    "kotItemsOnlyHint": "Le comande di cucina mostrano solo tipo di ordine, note e articoli: senza numero d’ordine, tavolo, postazione né ora.",
+    "kotItemsOnlyHint": "Le comande di cucina mostrano solo numero d’ordine, cliente, tipo di ordine, note e articoli: senza tavolo, postazione né ora.",
     "backupCreated": "Backup creato con successo",
     "backupDeleteFailed": "Eliminazione del backup non riuscita",
     "backupDeleted": "Backup eliminato",

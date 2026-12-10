@@ -1904,7 +1904,7 @@
     "autoPrintKotDisabledHint": "Panyetakan KOT dipateni ing dhuwur, dadi iki ora duwe pangaruh.",
     "autoPrintKotHint": "Cetak KOT nalika pesenan digawe",
     "kotItemsOnly": "Tiket pawon cekak (mung item)",
-    "kotItemsOnlyHint": "Tiket pawon mung nuduhake jinis pesenan, cathetan lan item: tanpa nomer pesenan, meja, stasiun utawa wektu.",
+    "kotItemsOnlyHint": "Tiket pawon mung nuduhake nomer pesenan, pelanggan, jinis pesenan, cathetan lan item: tanpa meja, stasiun utawa wektu.",
     "backupCreated": "Cadhangan kasil digawe",
     "backupDeleteFailed": "Gagal mbusak cadhangan",
     "backupDeleted": "Cadhangan dibusak",
