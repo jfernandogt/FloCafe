@@ -60,7 +60,7 @@ import {
   paymentDisplayRows,
 } from '@print/document';
 import { layoutStyledUnit } from '@print/layout';
-import { felThermalText, layoutFelBlock } from '@print/fel-layout';
+import { FEL_ISSUE_DATE_LABEL, felThermalText, layoutFelBlock } from '@print/fel-layout';
 import type { ResolvedPrintLanguages } from '@print/types';
 import { getLogoRasterBands } from '@print/image-raster';
 import { concatBytes, encodeGsV0Band, rasterCapabilityEnabled } from '@print/raster';
@@ -782,7 +782,9 @@ export function buildClassicReceiptBytes(
       enc,
       padRow(
         `${labelOf(meta.invoiceNumberLabel)} ${meta.invoiceNumber.text}`,
-        formatThermalTimestamp(meta.timestamp.text, locale, tenant.timezone),
+        meta.issueDate
+          ? felThermalText(`${FEL_ISSUE_DATE_LABEL}: ${meta.issueDate.text}`, opts.capabilities)
+          : formatThermalTimestamp(meta.timestamp.text, locale, tenant.timezone),
         cols,
       ),
       warnings,
@@ -1296,7 +1298,9 @@ export function buildCompactReceiptBytes(
       enc,
       padRow(
         `${labelOf(meta.invoiceNumberLabel)} ${meta.invoiceNumber.text}`,
-        formatThermalTimestamp(meta.timestamp.text, locale, tenant.timezone),
+        meta.issueDate
+          ? felThermalText(`${FEL_ISSUE_DATE_LABEL}: ${meta.issueDate.text}`, opts.capabilities)
+          : formatThermalTimestamp(meta.timestamp.text, locale, tenant.timezone),
         cols,
       ),
       warnings,

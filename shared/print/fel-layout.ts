@@ -32,6 +32,9 @@ function labeledRow(label: string, value: string, columns: number): FelParagraph
   return { style: 'left', source: `${prefix}${value}`, lines };
 }
 
+/** Label of the receipt date line on a certified FEL invoice. */
+export const FEL_ISSUE_DATE_LABEL = 'Fecha de Emisión';
+
 /** Stamp on an annulled invoice, printed above and below its fiscal data. */
 export const FEL_VOIDED_STAMP = 'DOCUMENTO ANULADO';
 
@@ -46,7 +49,9 @@ function voidedStamp(columns: number): FelParagraph[] {
  */
 export function layoutFelBlock(snapshot: FelPrintSnapshot, columns: number): FelParagraph[] {
   const stamp = snapshot.mode === 'voided' ? voidedStamp(columns) : [];
-  const out: FelParagraph[] = [...stamp, paragraph('title', snapshot.title, columns)];
+  const out: FelParagraph[] = [...stamp];
+  if (snapshot.heading?.trim()) out.push(paragraph('title', snapshot.heading, columns));
+  out.push(paragraph('title', snapshot.title, columns));
   if (snapshot.mode === 'external') {
     if (snapshot.tipNote?.trim()) out.push(paragraph('left', snapshot.tipNote, columns));
     return out;

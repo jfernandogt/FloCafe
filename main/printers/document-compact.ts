@@ -57,6 +57,7 @@ import {
   type SemanticLabel,
   type TaxBreakdownBlock,
   type TotalsBlock,
+  FEL_ISSUE_DATE_LABEL,
   felThermalText,
   layoutFelBlock,
   layoutStyledUnit,
@@ -309,13 +310,19 @@ export function renderBillDocumentToCompactLines(
     }
     lines.push(normalize(labelOf(meta.billNumberLabel) + ': ' + meta.invoiceNumber.text));
     metaSourceLines.push(labelOf(meta.billNumberLabel) + ': ' + meta.invoiceNumber.text);
-    const date = parseDbTimestamp(meta.timestamp.text);
-    const dateText =
-      date.toLocaleDateString(options.locale + '-u-nu-latn', tzOptions) +
-      ' ' +
-      date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions);
-    lines.push(normalize(labelOf(meta.dateLabel) + ': ' + dateText));
-    metaSourceLines.push(labelOf(meta.dateLabel) + ': ' + dateText);
+    if (meta.issueDate) {
+      const issueLine = `${FEL_ISSUE_DATE_LABEL}: ${meta.issueDate.text}`;
+      lines.push(felThermalText(issueLine, options.capabilities));
+      metaSourceLines.push(issueLine);
+    } else {
+      const date = parseDbTimestamp(meta.timestamp.text);
+      const dateText =
+        date.toLocaleDateString(options.locale + '-u-nu-latn', tzOptions) +
+        ' ' +
+        date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions);
+      lines.push(normalize(labelOf(meta.dateLabel) + ': ' + dateText));
+      metaSourceLines.push(labelOf(meta.dateLabel) + ': ' + dateText);
+    }
     if (meta.table) {
       lines.push(
         truncateShapedLine(

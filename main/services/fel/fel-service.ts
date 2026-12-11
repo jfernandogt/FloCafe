@@ -7,6 +7,7 @@ import { recordAudit, type AuditActor } from '../audit-log';
 import { isOfflineMode } from '../offline-mode';
 import { resolveStoreTimezone } from '../scheduled-orders';
 import { anulaDte, generaDte, type AinnovaResult, type GeneraOk } from './ainnova-client';
+import { quetzalesInWords } from './amount-words';
 import { loadFelSourceBill } from './bill-source';
 import { readFelCredentials } from './credentials';
 import { buildDocElectronico, tipoDocFor } from './document-builder';
@@ -99,7 +100,7 @@ const CF_ADDRESS = 'Ciudad';
 const CERTIFIER_PHRASE = 'Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 5640773-4';
 const REGIME_PHRASES: Record<number, string[]> = {
   1: ['Sujeto a pagos trimestrales ISR'],
-  3: ['Sujeto a régimen de pequeño contribuyente', 'No genera derecho a crédito fiscal'],
+  3: ['No genera derecho a crédito fiscal'],
 };
 const LOCKING_STATUSES = new Set<FelDocStatus>(['pending', 'certifying', 'certified', 'voiding']);
 const UNCERTIFIED_STATUSES = new Set<FelDocStatus>(['pending', 'certifying', 'rejected']);
@@ -252,18 +253,19 @@ function certifiedPrint(db: Db, row: FelDocumentRow, bill: BillRow | undefined):
   const timezone = resolveStoreTimezone(db);
   return {
     mode: 'certified',
+    heading: 'DOCUMENTO TRIBUTARIO ELECTRÓNICO',
     title: row.tipo_doc === 3 ? 'FACTURA PEQUEÑO CONTRIBUYENTE' : 'FACTURA',
+    issueDate:
+      storedFecha(row) ??
+      (row.certified_at ? localDateTime(row.certified_at, timezone).split(' ')[0] : ''),
+    totalInWords: `TOTAL EN QUETZALES ${quetzalesInWords(cents(row.total))}`,
     emitter,
     rows: [
       { label: 'Serie', value: row.serie ?? '' },
       { label: 'Número', value: row.preimpreso ?? '' },
       { label: 'Autorización', value: row.autorizacion ?? '' },
-      {
-        label: 'Fecha certificación',
-        value: row.certified_at ? localDateTime(row.certified_at, timezone) : '',
-      },
       { label: receiverIdLabel(row.receptor_nit), value: row.receptor_nit },
-      { label: 'Nombre receptor', value: row.receptor_nombre ?? '' },
+      { label: 'Receptor', value: row.receptor_nombre ?? '' },
     ],
     phrases,
     legend: null,
@@ -315,7 +317,7 @@ function contingencyPrint(
       { label: 'No. de Acceso', value: String(row.numero_acceso) },
       { label: 'Fecha emisión', value: storedFecha(row) ?? '' },
       { label: receiverIdLabel(row.receptor_nit), value: row.receptor_nit },
-      { label: 'Nombre receptor', value: row.receptor_nombre ?? '' },
+      { label: 'Receptor', value: row.receptor_nombre ?? '' },
     ],
     phrases,
     legend: settings.contingencyLegend,
@@ -659,7 +661,7 @@ function buildDocument(
 }
 
 function receiverIdLabel(id: string): string {
-  return isCui(id) ? 'CUI receptor' : 'NIT receptor';
+  return isCui(id) ? 'CUI' : 'NIT';
 }
 
 function isReceiverError(error: FelBuildError): boolean {

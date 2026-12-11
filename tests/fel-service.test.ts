@@ -279,10 +279,15 @@ async function main() {
     const print = certified.data.print;
     assertEqualOrThrow(print.mode, 'certified', 'print snapshot mode');
     assertEqualOrThrow(print.title, 'FACTURA', 'general regime title');
+    assertOrThrow(/^\d{2}\/\d{2}\/\d{4}$/.test(print.issueDate), 'issue date is DD/MM/YYYY');
+    assertOrThrow(
+      /^TOTAL EN QUETZALES [A-ZÁÉÍÓÚÑ ]+ CON \d{2}\/100$/.test(print.totalInWords),
+      `total in words: ${print.totalInWords}`,
+    );
     assertEqualOrThrow(print.emitter.nit, '1234567K', 'print emitter nit');
     assertEqualOrThrow(
       print.rows.map((r: any) => r.label).join('|'),
-      'Serie|Número|Autorización|Fecha certificación|NIT receptor|Nombre receptor',
+      'Serie|Número|Autorización|NIT|Receptor',
       'print rows',
     );
     assertEqualOrThrow(print.legend, null, 'no legend when certified');
@@ -297,6 +302,19 @@ async function main() {
       'configured phrases replace the default',
     );
     await call('PUT', '/api/fel/settings', { phrases: '' });
+    db.prepare('UPDATE fel_documents SET tipo_doc = 3 WHERE bill_id = ?').run(billA);
+    const smallTaxpayer = (await call('GET', `/api/fel/bills/${billA}`)).data.print;
+    db.prepare('UPDATE fel_documents SET tipo_doc = 1 WHERE bill_id = ?').run(billA);
+    assertEqualOrThrow(
+      smallTaxpayer.title,
+      'FACTURA PEQUEÑO CONTRIBUYENTE',
+      'small taxpayer title',
+    );
+    assertEqualOrThrow(
+      smallTaxpayer.phrases.slice(0, -1).join('|'),
+      'No genera derecho a crédito fiscal',
+      'small taxpayer prints only the no-tax-credit phrase',
+    );
     assertOrThrow(
       print.phrases.includes('Certificador: AINNOVA, SOCIEDAD ANONIMA NIT: 5640773-4'),
       'certifier',
