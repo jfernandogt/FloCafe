@@ -144,14 +144,14 @@ export interface TaxComponentSnapshot {
 
 /** Item-table column labels on a certified FEL invoice; never translated. */
 export const FEL_ITEM_HEADER = Object.freeze({
-  item: 'DESCRIPCIÓN',
-  quantity: 'CANTIDAD',
-  rate: 'PRECIO UNITARIO',
-  amount: 'TOTAL Q',
+  item: 'Descripción',
+  quantity: 'Cant',
+  rate: 'P.U.',
+  amount: 'Total Q',
 });
 
 /** Subtotal label on a certified FEL invoice. */
-export const FEL_SUBTOTAL_LABEL = 'VALOR TOTAL Q';
+export const FEL_SUBTOTAL_LABEL = 'Valor Total Q';
 
 /** A certified invoice, valid or annulled, as opposed to a contingency or non-fiscal receipt. */
 export function isFelInvoice(fel: FelPrintSnapshot | undefined | null): boolean {

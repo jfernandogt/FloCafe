@@ -1510,8 +1510,16 @@ console.log('\n▶ Large bold Order Number banner on customer receipts');
   const cells = [...tfoot.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) =>
     m[1].replace(/<[^>]+>/g, '').trim(),
   );
-  assert.equal(cells[0], 'VALOR TOTAL Q', 'FEL subtotal sits under the description column');
-  assert.equal(cells[1], '3', 'FEL subtotal row sums the item quantities');
+  assert.equal(cells[0], '3', 'FEL subtotal row sums the item quantities');
+  assert.equal(cells[1], 'Valor Total Q', 'FEL subtotal sits under the description column');
+  const headerCells = [
+    ...(/<thead>([\s\S]*?)<\/thead>/.exec(htmlFel)?.[1] ?? '').matchAll(/<th[^>]*>([^<]*)<\/th>/g),
+  ].map((m) => m[1].trim());
+  assert.deepEqual(
+    headerCells,
+    ['Cant', 'Descripción', 'P.U.', 'Total Q'],
+    'FEL item table puts the quantity first',
+  );
   assert(cells[3]?.includes('200'), 'FEL subtotal row carries the subtotal amount');
   assert.equal(
     cells[4],
@@ -1519,7 +1527,7 @@ console.log('\n▶ Large bold Order Number banner on customer receipts');
     'the invoice total in words follows the subtotal row',
   );
   assert(
-    !htmlFel.slice(htmlFel.indexOf('<table class="totals-table"')).includes('VALOR TOTAL Q'),
+    !htmlFel.slice(htmlFel.indexOf('<table class="totals-table"')).includes('Valor Total Q'),
     'the totals table no longer repeats the subtotal',
   );
   const htmlPlain = webPrint.generateBillHtml(feBill, feTenant, {
@@ -1528,7 +1536,9 @@ console.log('\n▶ Large bold Order Number banner on customer receipts');
     languages: ['es'],
   });
   assert(!htmlPlain.includes('<tfoot>'), 'a receipt without FEL keeps its subtotal line');
-  ok('browser FEL invoice prints VALOR TOTAL Q with the quantity sum under the items');
+  assert(htmlFel.includes('class="items-table fel-items"'), 'FEL item table uses one-row layout');
+  assert(!htmlPlain.includes('fel-items"'), 'a receipt without FEL keeps the stacked layout');
+  ok('browser FEL invoice prints Valor Total Q with the quantity sum under the items');
 }
 
 console.log('\n▶ FEL block');
@@ -1608,7 +1618,7 @@ console.log('\n▶ FEL block');
 
   assert.deepEqual(
     Object.values(blockOf(withFel, 'item-table').header).map((label: any) => label.primary),
-    ['DESCRIPCIÓN', 'CANTIDAD', 'PRECIO UNITARIO', 'TOTAL Q'],
+    ['Descripción', 'Cant', 'P.U.', 'Total Q'],
     'a certified FEL invoice labels its item columns in Spanish',
   );
   assert.equal(

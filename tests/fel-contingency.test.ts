@@ -233,10 +233,7 @@ async function main() {
       String(n1),
       'access number printed',
     );
-    assertOrThrow(
-      labels.includes('NIT receptor') && labels.includes('Nombre receptor'),
-      'receptor',
-    );
+    assertOrThrow(labels.includes('NIT') && labels.includes('Receptor'), 'receptor');
     assertOrThrow(
       !labels.includes('Serie') && !labels.includes('Autorización'),
       'no serie or authorization',

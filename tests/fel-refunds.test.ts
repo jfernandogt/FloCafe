@@ -321,11 +321,7 @@ async function main() {
     const ticketValue = (label: string) =>
       voidedTicket.rows.find((r: { label: string }) => r.label === label)?.value;
     assertEqualOrThrow(ticketValue('Serie'), fullDocs[0].serie, 'it keeps its serie');
-    assertEqualOrThrow(
-      ticketValue('Número de Autorización'),
-      fullDocs[0].autorizacion,
-      'and authorization',
-    );
+    assertEqualOrThrow(ticketValue('Autorización'), fullDocs[0].autorizacion, 'and authorization');
     assertOrThrow(Boolean(ticketValue('Fecha anulación')), 'annulment date printed');
 
     console.log('\n3. item refund voids and reissues without that item');

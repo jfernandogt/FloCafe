@@ -263,9 +263,9 @@ function certifiedPrint(db: Db, row: FelDocumentRow, bill: BillRow | undefined):
     rows: [
       { label: 'Serie', value: row.serie ?? '' },
       { label: 'Número', value: row.preimpreso ?? '' },
-      { label: 'Número de Autorización', value: row.autorizacion ?? '' },
+      { label: 'Autorización', value: row.autorizacion ?? '' },
       { label: receiverIdLabel(row.receptor_nit), value: row.receptor_nit },
-      { label: 'Nombre receptor', value: row.receptor_nombre ?? '' },
+      { label: 'Receptor', value: row.receptor_nombre ?? '' },
     ],
     phrases,
     legend: null,
@@ -317,7 +317,7 @@ function contingencyPrint(
       { label: 'No. de Acceso', value: String(row.numero_acceso) },
       { label: 'Fecha emisión', value: storedFecha(row) ?? '' },
       { label: receiverIdLabel(row.receptor_nit), value: row.receptor_nit },
-      { label: 'Nombre receptor', value: row.receptor_nombre ?? '' },
+      { label: 'Receptor', value: row.receptor_nombre ?? '' },
     ],
     phrases,
     legend: settings.contingencyLegend,
@@ -661,7 +661,7 @@ function buildDocument(
 }
 
 function receiverIdLabel(id: string): string {
-  return isCui(id) ? 'CUI receptor' : 'NIT receptor';
+  return isCui(id) ? 'CUI' : 'NIT';
 }
 
 function isReceiverError(error: FelBuildError): boolean {

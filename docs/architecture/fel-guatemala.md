@@ -301,14 +301,15 @@ print route attaches it. `buildBillDocument` turns it into a `fel` block
 - Certified title: `FACTURA`, or `FACTURA PEQUEÑO CONTRIBUYENTE` for `TipoDoc` 3, with
   `DOCUMENTO TRIBUTARIO ELECTRÓNICO` printed above it. The receipt's date line becomes
   `Fecha de Emisión: DD/MM/YYYY`, the DTE `Fecha`, without the time. Item columns are labeled
-  `DESCRIPCIÓN`, `CANTIDAD`, `PRECIO UNITARIO` and `TOTAL Q`, and the subtotal is labeled
-  `VALOR TOTAL Q`; the browser receipt prints it as the item table's last row, with the summed
-  quantity, followed by the document total in words (`TOTAL EN QUETZALES CINCUENTA Y DOS CON
-  00/100`). Rows: serie, number,
-  authorization, receiver NIT and name. Phrases: the regime phrases and the
+  `Descripción`, `Cant`, `P.U.` and `Total Q`, and the subtotal is labeled `Valor Total Q`. The
+  browser receipt orders the columns `Cant`, `Descripción`, `P.U.`, `Total Q`, keeps each item on
+  one row even on 58 mm paper, prints amounts without the currency symbol since the headers name
+  it, and ends the item table with the subtotal row, the summed quantity, and the document total
+  in words (`TOTAL EN QUETZALES CINCUENTA Y DOS CON 00/100`). Rows: `Serie`, `Número`,
+  `Autorización`, `NIT` (or `CUI`) and `Receptor`. Phrases: the regime phrases and the
   certifier's name and NIT, as Ainnova's certified XML gives them.
-- Contingency title: `DOCUMENTO EN CONTINGENCIA`. Rows: access number, issue date, receiver NIT
-  and name. The configured legend is printed after the phrases.
+- Contingency title: `DOCUMENTO EN CONTINGENCIA`. Rows: access number, issue date, `NIT` (or
+  `CUI`) and `Receptor`. The configured legend is printed after the phrases.
 - An annulled invoice keeps the certified title and rows, adds the annulment date, and prints the
   stamp `DOCUMENTO ANULADO` above and below them.
 - External title: `COMPROBANTE NO FISCAL`, with no rows, phrases, or legend, for a bill invoiced

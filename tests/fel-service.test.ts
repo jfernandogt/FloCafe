@@ -287,7 +287,7 @@ async function main() {
     assertEqualOrThrow(print.emitter.nit, '1234567K', 'print emitter nit');
     assertEqualOrThrow(
       print.rows.map((r: any) => r.label).join('|'),
-      'Serie|Número|Número de Autorización|NIT receptor|Nombre receptor',
+      'Serie|Número|Autorización|NIT|Receptor',
       'print rows',
     );
     assertEqualOrThrow(print.legend, null, 'no legend when certified');
