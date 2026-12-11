@@ -142,10 +142,32 @@ export interface TaxComponentSnapshot {
   readonly amount: number;
 }
 
+/** Item-table column labels on a certified FEL invoice; never translated. */
+export const FEL_ITEM_HEADER = Object.freeze({
+  item: 'DESCRIPCIÓN',
+  quantity: 'CANTIDAD',
+  rate: 'PRECIO UNITARIO',
+  amount: 'TOTAL Q',
+});
+
+/** Subtotal label on a certified FEL invoice. */
+export const FEL_SUBTOTAL_LABEL = 'VALOR TOTAL Q';
+
+/** A certified invoice, valid or annulled, as opposed to a contingency or non-fiscal receipt. */
+export function isFelInvoice(fel: FelPrintSnapshot | undefined | null): boolean {
+  return fel?.mode === 'certified' || fel?.mode === 'voided';
+}
+
 /** Legal FEL text for a receipt, composed in Spanish by the backend; never translated. */
 export interface FelPrintSnapshot {
   mode: 'certified' | 'contingency' | 'external' | 'voided';
+  /** Printed above the title, e.g. `DOCUMENTO TRIBUTARIO ELECTRÓNICO`. */
+  heading?: string;
   title: string;
+  /** DTE issue date (`DD/MM/YYYY`); replaces the receipt's own date line. */
+  issueDate?: string;
+  /** Invoice total in words, printed under the subtotal. */
+  totalInWords?: string;
   emitter: {
     nombreComercial: string;
     razonSocial: string;
@@ -303,6 +325,8 @@ export interface DocumentMetaBlock {
   readonly showLargeOrderNumber?: boolean;
   /** Canonical stored timestamp; presentation formatting is a renderer duty. */
   readonly timestamp: DirectionalText;
+  /** FEL issue date; when present it is printed with `FEL_ISSUE_DATE_LABEL` instead of the timestamp. */
+  readonly issueDate?: DirectionalText | null;
   /** Table reference with its (uninterpolated) label concept. */
   readonly table: {
     readonly label: SemanticLabel;
@@ -701,6 +725,7 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
     orderNumber: rawOrderNumber.length > 0 ? directionalText(rawOrderNumber, base) : null,
     showLargeOrderNumber: business.showLargeOrderNumber === true,
     timestamp: directionalText(order.createdAt, base),
+    ...(bill.fel?.issueDate ? { issueDate: directionalText(bill.fel.issueDate, 'ltr') } : {}),
     table:
       business.showTableNumber && order.tableName.length > 0
         ? Object.freeze({
@@ -725,15 +750,25 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
     addressLabel: resolveSemanticLabel(labels, 'print.deliverySlip.address'),
   });
 
+  const felInvoice = isFelInvoice(bill.fel);
   const items: ItemTableBlock = Object.freeze({
     kind: 'item-table',
     direction: base,
-    header: Object.freeze({
-      item: resolveSemanticLabel(labels, 'receipt.item'),
-      quantity: resolveSemanticLabel(labels, 'receipt.qty'),
-      rate: resolveSemanticLabel(labels, 'receipt.rate'),
-      amount: resolveSemanticLabel(labels, 'receipt.amount'),
-    }),
+    header: Object.freeze(
+      felInvoice
+        ? {
+            item: literalLabel(FEL_ITEM_HEADER.item),
+            quantity: literalLabel(FEL_ITEM_HEADER.quantity),
+            rate: literalLabel(FEL_ITEM_HEADER.rate),
+            amount: literalLabel(FEL_ITEM_HEADER.amount),
+          }
+        : {
+            item: resolveSemanticLabel(labels, 'receipt.item'),
+            quantity: resolveSemanticLabel(labels, 'receipt.qty'),
+            rate: resolveSemanticLabel(labels, 'receipt.rate'),
+            amount: resolveSemanticLabel(labels, 'receipt.amount'),
+          },
+    ),
     noteLabel: resolveSemanticLabel(labels, 'print.note'),
     rows: Object.freeze(
       order.items.map((item) =>
@@ -777,7 +812,9 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
     kind: 'totals',
     direction: base,
     subtotal: Object.freeze({
-      label: resolveSemanticLabel(labels, 'pos.subtotal'),
+      label: felInvoice
+        ? literalLabel(FEL_SUBTOTAL_LABEL)
+        : resolveSemanticLabel(labels, 'pos.subtotal'),
       amount: bill.subtotal,
     }),
     discount:
@@ -1482,6 +1519,7 @@ function isPrintDocumentBlock(value: unknown): value is PrintDocumentBlock {
         (value.showLargeOrderNumber === undefined ||
           typeof value.showLargeOrderNumber === 'boolean') &&
         isDirectionalText(value.timestamp) &&
+        (value.issueDate === undefined || isOptionalDirectionalText(value.issueDate)) &&
         (value.table === null ||
           (isRecord(value.table) &&
             isSemanticLabel(value.table.label) &&
@@ -1607,7 +1645,10 @@ function isFelPrintSnapshot(value: unknown): value is FelPrintSnapshot {
       value.mode === 'contingency' ||
       value.mode === 'external' ||
       value.mode === 'voided') &&
+    (value.heading === undefined || typeof value.heading === 'string') &&
     typeof value.title === 'string' &&
+    (value.issueDate === undefined || typeof value.issueDate === 'string') &&
+    (value.totalInWords === undefined || typeof value.totalInWords === 'string') &&
     isRecord(value.emitter) &&
     ['nombreComercial', 'razonSocial', 'nit', 'direccion'].every(
       (key) => typeof (value.emitter as Record<string, unknown>)[key] === 'string',

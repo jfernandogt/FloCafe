@@ -298,8 +298,14 @@ snapshot in the bill returned to printing. `GET /api/bills/:id` returns it as `b
 print route attaches it. `buildBillDocument` turns it into a `fel` block
 ([Printing](printing.md#document-models)).
 
-- Certified title: `FACTURA`, or `FACTURA PEQUEÑO CONTRIBUYENTE` for `TipoDoc` 3. Rows: serie, number,
-  authorization, certification date, receiver NIT and name. Phrases: the regime phrases and the
+- Certified title: `FACTURA`, or `FACTURA PEQUEÑO CONTRIBUYENTE` for `TipoDoc` 3, with
+  `DOCUMENTO TRIBUTARIO ELECTRÓNICO` printed above it. The receipt's date line becomes
+  `Fecha de Emisión: DD/MM/YYYY`, the DTE `Fecha`, without the time. Item columns are labeled
+  `DESCRIPCIÓN`, `CANTIDAD`, `PRECIO UNITARIO` and `TOTAL Q`, and the subtotal is labeled
+  `VALOR TOTAL Q`; the browser receipt prints it as the item table's last row, with the summed
+  quantity, followed by the document total in words (`TOTAL EN QUETZALES CINCUENTA Y DOS CON
+  00/100`). Rows: serie, number,
+  authorization, receiver NIT and name. Phrases: the regime phrases and the
   certifier's name and NIT, as Ainnova's certified XML gives them.
 - Contingency title: `DOCUMENTO EN CONTINGENCIA`. Rows: access number, issue date, receiver NIT
   and name. The configured legend is printed after the phrases.

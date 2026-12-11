@@ -62,6 +62,7 @@ import {
   type TaxBreakdownBlock,
   type TextDirection,
   type TotalsBlock,
+  FEL_ISSUE_DATE_LABEL,
   felThermalText,
   layoutFelBlock,
   layoutStyledUnit,
@@ -723,19 +724,27 @@ export function renderBillDocumentToClassicLines(
           labelOf(block.invoiceNumberLabel) + ' ' + block.invoiceNumber.text,
         );
         segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
-        const date = parseDbTimestamp(block.timestamp.text);
-        segment.main.push(
-          '{CENTER}' +
+        if (block.issueDate) {
+          const issueLine = `${FEL_ISSUE_DATE_LABEL}: ${block.issueDate.text}`;
+          segment.main.push(
+            '{CENTER}' + felThermalText(issueLine, options.capabilities) + '{/CENTER}',
+          );
+          segment.sourceLines.main.push(issueLine);
+        } else {
+          const date = parseDbTimestamp(block.timestamp.text);
+          segment.main.push(
+            '{CENTER}' +
+              date.toLocaleDateString(options.locale + '-u-nu-latn', tzOptions) +
+              ' ' +
+              date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions) +
+              '{/CENTER}',
+          );
+          segment.sourceLines.main.push(
             date.toLocaleDateString(options.locale + '-u-nu-latn', tzOptions) +
-            ' ' +
-            date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions) +
-            '{/CENTER}',
-        );
-        segment.sourceLines.main.push(
-          date.toLocaleDateString(options.locale + '-u-nu-latn', tzOptions) +
-            ' ' +
-            date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions),
-        );
+              ' ' +
+              date.toLocaleTimeString(options.locale + '-u-nu-latn', tzOptions),
+          );
+        }
         segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
         if (block.table) {
           segment.main.push(

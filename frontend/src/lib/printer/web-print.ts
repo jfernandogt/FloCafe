@@ -27,6 +27,7 @@ import {
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import {
   getBlock,
+  isFelInvoice,
   type BusinessHeaderBlock,
   type CustomerBlock,
   type DirectionalText,
@@ -39,7 +40,7 @@ import {
   type TaxBreakdownBlock,
   type TotalsBlock,
 } from '@print/document';
-import { FEL_VOIDED_STAMP } from '@print/fel-layout';
+import { FEL_ISSUE_DATE_LABEL, FEL_VOIDED_STAMP } from '@print/fel-layout';
 import type { ResolvedPrintLanguages, TextDirection } from '@print/types';
 import { captureDemoPrintAsync } from '@/lib/demo';
 
@@ -432,6 +433,7 @@ function renderBillPage(
   const payments = getBlock(document, 'payments') as PaymentsBlock | undefined;
   const messages = getBlock(document, 'message') as MessageBlock | undefined;
   const fel = getBlock(document, 'fel');
+  const felInvoice = isFelInvoice(fel?.snapshot);
 
   // Presentation labels come from the document or fallback to shared catalog.
   const metaTableLabel = documentLabel(meta?.table?.label, 'pos.tableLabel', lang);
@@ -498,7 +500,11 @@ function renderBillPage(
       <table>
         <tr>
           <td><strong>${escapeHtml(invoiceNumberLabel)}</strong> ${meta ? directionalValue(meta.invoiceNumber, base) : ''}</td>
-          <td class="text-end"><strong>${escapeHtml(L.date)}</strong> ${meta ? escapeHtml(formatReceiptDate(meta.timestamp.text, tenant, LANGUAGES[lang]?.locale ?? lang)) : ''}</td>
+          ${
+            meta?.issueDate
+              ? `<td class="text-end"><strong>${escapeHtml(FEL_ISSUE_DATE_LABEL)}:</strong> ${escapeHtml(meta.issueDate.text)}</td>`
+              : `<td class="text-end"><strong>${escapeHtml(L.date)}</strong> ${meta ? escapeHtml(formatReceiptDate(meta.timestamp.text, tenant, LANGUAGES[lang]?.locale ?? lang)) : ''}</td>`
+          }
         </tr>
         ${meta?.table ? `<tr><td><strong>${escapeHtml(L.table)}</strong> ${escapeHtml(meta.table.name.text)}</td><td></td></tr>` : ''}
         ${customer?.heading ? `<tr><td colspan="2"><strong>${escapeHtml(customer.heading.primary)}</strong></td></tr>` : ''}
@@ -536,6 +542,19 @@ function renderBillPage(
           )
           .join('')}
       </tbody>
+      ${
+        felInvoice && totals
+          ? `<tfoot>
+        <tr>
+          <td><strong>${escapeHtml(totals.subtotal.label.primary)}</strong></td>
+          <td class="text-end num"><strong>${fmtQuantity(items.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0))}</strong></td>
+          <td></td>
+          <td class="text-end num"><strong>${fmtAmount(totals.subtotal.amount)}</strong></td>
+        </tr>
+        ${fel?.snapshot.totalInWords ? `<tr><td colspan="4" lang="es">${escapeHtml(fel.snapshot.totalInWords)}</td></tr>` : ''}
+      </tfoot>`
+          : ''
+      }
     </table>
 
     <!-- Tax Breakdown -->
@@ -566,7 +585,7 @@ function renderBillPage(
         totals
           ? `
       ${totals.pointsRedeemed ? `<tr><td>${escapeHtml(totals.pointsRedeemed.label.primary)}</td><td class="text-end num">-${escapeHtml(totals.pointsRedeemed.points)} pts</td></tr>` : ''}
-      <tr><td>${escapeHtml(totals.subtotal.label.primary)}</td><td class="text-end num">${fmtAmount(totals.subtotal.amount)}</td></tr>
+      ${felInvoice ? '' : `<tr><td>${escapeHtml(totals.subtotal.label.primary)}</td><td class="text-end num">${fmtAmount(totals.subtotal.amount)}</td></tr>`}
       ${totals.discount ? `<tr><td>${escapeHtml(totals.discount.label.primary)}</td><td class="text-end num">-${fmtAmount(totals.discount.amount)}</td></tr>` : ''}
       ${totals.tax ? `<tr><td>${escapeHtml(L.totalTax)}</td><td class="text-end num">${fmtAmount(totals.tax.amount)}</td></tr>` : ''}
       ${totals.serviceCharge && !itemisedChargeIds.has('service_charge') ? `<tr><td>${escapeHtml(totals.serviceCharge.label.primary)}</td><td class="text-end num">${fmtAmount(totals.serviceCharge.amount)}</td></tr>` : ''}
@@ -642,6 +661,7 @@ function felBlockHtml(snapshot: FelPrintSnapshot): string {
   return `
     <div class="fel-block" dir="ltr" lang="es" style="border-top: 1px solid #000; margin-bottom: 12px; padding-top: 8px;">
       ${stamp}
+      ${snapshot.heading ? centered(snapshot.heading, ' font-weight: 700; font-size: 15px;') : ''}
       ${centered(snapshot.title, ' font-weight: 700; font-size: 15px;')}
       ${fiscal ? centered(emitter.nombreComercial) : ''}
       ${fiscal ? centered(emitter.razonSocial) : ''}
@@ -787,8 +807,8 @@ export function getPaperStyles(size: PaperSize, textSize?: PrinterTextSize): str
         .tax-table, .payments-table { width: 100%; margin-inline-start: 0; }
         .items-table th, .items-table td, .tax-table td, .totals-table td, .payments-table td { padding: 2px 4px; }
         .bill-container { overflow-wrap: anywhere; word-break: break-word; }
-        .items-table thead, .items-table tbody { display: block; width: 100%; }
-        .items-table thead tr, .items-table tbody tr { display: flex; flex-wrap: wrap; width: 100%; border-bottom: 1px dashed #000; }
+        .items-table thead, .items-table tbody, .items-table tfoot { display: block; width: 100%; }
+        .items-table thead tr, .items-table tbody tr, .items-table tfoot tr { display: flex; flex-wrap: wrap; width: 100%; border-bottom: 1px dashed #000; }
         .items-table thead tr { border-bottom: 1px solid #000; }
         .items-table th, .items-table td { border-bottom: none; overflow-wrap: anywhere; word-break: break-word; }
         .items-table th:first-child, .items-table td:first-child { flex: 1 1 100%; width: 100%; max-width: 100%; }

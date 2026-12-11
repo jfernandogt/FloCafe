@@ -1481,6 +1481,54 @@ console.log('\n▶ Large bold Order Number banner on customer receipts');
     'generateBillHtml omits .order-number-banner when showLargeOrderNumber is false',
   );
   ok('frontend thermal encoders and browser HTML receipt render/omit large bold # banner');
+
+  const felBill = {
+    ...feBill,
+    order: {
+      ...feBill.order,
+      items: [...feBill.order.items, { ...feBill.order.items[0], id: 2, quantity: 2, total: 400 }],
+    },
+    fel: {
+      print: {
+        mode: 'certified',
+        title: 'FACTURA',
+        totalInWords: 'TOTAL EN QUETZALES SEISCIENTOS CON 00/100',
+        emitter: { nombreComercial: '', razonSocial: '', nit: '', direccion: '' },
+        rows: [],
+        phrases: [],
+        legend: null,
+        tipNote: null,
+      },
+    },
+  };
+  const htmlFel = webPrint.generateBillHtml(felBill, feTenant, {
+    paperSize: 'thermal80',
+    columns: 48,
+    languages: ['es'],
+  });
+  const tfoot = /<tfoot>([\s\S]*?)<\/tfoot>/.exec(htmlFel)?.[1] ?? '';
+  const cells = [...tfoot.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) =>
+    m[1].replace(/<[^>]+>/g, '').trim(),
+  );
+  assert.equal(cells[0], 'VALOR TOTAL Q', 'FEL subtotal sits under the description column');
+  assert.equal(cells[1], '3', 'FEL subtotal row sums the item quantities');
+  assert(cells[3]?.includes('200'), 'FEL subtotal row carries the subtotal amount');
+  assert.equal(
+    cells[4],
+    'TOTAL EN QUETZALES SEISCIENTOS CON 00/100',
+    'the invoice total in words follows the subtotal row',
+  );
+  assert(
+    !htmlFel.slice(htmlFel.indexOf('<table class="totals-table"')).includes('VALOR TOTAL Q'),
+    'the totals table no longer repeats the subtotal',
+  );
+  const htmlPlain = webPrint.generateBillHtml(feBill, feTenant, {
+    paperSize: 'thermal80',
+    columns: 48,
+    languages: ['es'],
+  });
+  assert(!htmlPlain.includes('<tfoot>'), 'a receipt without FEL keeps its subtotal line');
+  ok('browser FEL invoice prints VALOR TOTAL Q with the quantity sum under the items');
 }
 
 console.log('\n▶ FEL block');
@@ -1523,6 +1571,52 @@ console.log('\n▶ FEL block');
   );
   assert(isPrintDocument(withoutFel), 'a document without fel still validates');
   ok('no fel block when absent');
+
+  assert.equal(
+    getBlock(withFel, 'document-meta')?.issueDate,
+    undefined,
+    'no issue date without snapshot.issueDate',
+  );
+  const { order, bill, business } = buildParityFixtures();
+  const issuedData = buildBillPrintData(order, bill, business, false);
+  const issued = buildBillDocument(
+    { ...issuedData, bill: { ...issuedData.bill, fel: { ...snapshot, issueDate: '08/12/2026' } } },
+    buildBillPrintContext({ columns: 42, language: 'en', business }),
+  );
+  assert.equal(getBlock(issued, 'document-meta')?.issueDate?.text, '08/12/2026');
+  assert(isPrintDocument(issued), 'a document with an issue date validates');
+  const issuedOptions = {
+    columns: 42,
+    language: 'en',
+    locale: 'en-IN',
+    currencySymbol: '₹',
+    trimDecimals: false,
+    useUnicode: true,
+    arabicShaping: false,
+    cutMode: 'full' as const,
+  };
+  for (const [renderer, lines] of [
+    ['classic', renderBillDocumentToClassicLines(issued, issuedOptions)],
+    ['compact', renderBillDocumentToCompactLines(issued, issuedOptions)],
+  ] as const) {
+    assert(
+      lines.some((line) => line.includes('Fecha de Emisi') && line.includes('08/12/2026')),
+      `${renderer} prints the FEL issue date`,
+    );
+  }
+  ok('a FEL issue date replaces the receipt date line');
+
+  assert.deepEqual(
+    Object.values(blockOf(withFel, 'item-table').header).map((label: any) => label.primary),
+    ['DESCRIPCIÓN', 'CANTIDAD', 'PRECIO UNITARIO', 'TOTAL Q'],
+    'a certified FEL invoice labels its item columns in Spanish',
+  );
+  assert.equal(
+    blockOf(withoutFel, 'item-table').header.item.conceptId,
+    'receipt.item',
+    'a receipt without FEL keeps the translated item labels',
+  );
+  ok('FEL invoices use the legal item column labels');
 
   const merchantDoc = applyMerchantTemplate(withFel, {
     blocks: [{ kind: 'item-table' }, { kind: 'totals' }, { kind: 'message' }],
