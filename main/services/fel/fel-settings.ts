@@ -25,7 +25,7 @@ type Db = Database.Database;
 // issue a second invoice unless both share the Referencia.
 const FEL_URLS: Record<FelEnvironment, string> = {
   pruebas: 'https://dte.guatefacturas.com/app/pruebas/fel/dte/ServiciosFEL',
-  produccion: 'https://dte.guatefacturas.com/appgf/prima/fel/prod/ServiciosFEL',
+  produccion: 'https://dte.ainnova.com.gt/app/gf/fel/dte/ServiciosFEL',
 };
 const DEFAULT_CONTINGENCY_LEGEND =
   'Emisión en contingencia, obtenga su DTE certificado en: https://portal.sat.gob.gt/portal/verificador-integrado/';

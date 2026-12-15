@@ -320,7 +320,7 @@ async function main() {
     delete process.env.FLO_FEL_URL_OVERRIDE;
     assertEqualOrThrow(
       settingsModule.felServiceUrl(),
-      'https://dte.guatefacturas.com/appgf/prima/fel/prod/ServiciosFEL',
+      'https://dte.ainnova.com.gt/app/gf/fel/dte/ServiciosFEL',
       'production url',
     );
     process.env.FLO_FEL_URL_OVERRIDE = fakeServer.url;

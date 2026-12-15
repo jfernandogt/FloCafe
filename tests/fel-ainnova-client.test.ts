@@ -157,6 +157,29 @@ async function main(): Promise<void> {
     '500 is unavailable',
   );
 
+  respond = (res) => {
+    res.writeHead(401, { 'Content-Type': 'text/html; charset=iso-8859-1' });
+    res.end('<html><title>401 Unauthorized</title></html>');
+  };
+  assertEqualOrThrow(
+    JSON.stringify(await anulaDte(url, auth, anulaParams, 2000)),
+    JSON.stringify({
+      kind: 'unavailable',
+      message: 'Ainnova rejected the Basic credentials (HTTP 401)',
+    }),
+    'a 401 page names the rejected Basic credentials',
+  );
+
+  respond = (res) => {
+    res.writeHead(404, { 'Content-Type': 'text/html' });
+    res.end('<html>Not Found</html>');
+  };
+  assertEqualOrThrow(
+    JSON.stringify(await generaDte(url, auth, header, doc, 2000)),
+    JSON.stringify({ kind: 'unavailable', message: 'Unreadable Ainnova response (HTTP 404)' }),
+    'a non-JSON answer reports its HTTP status',
+  );
+
   respond = (res) => json(res, okBody, 400);
   assertEqualOrThrow(
     (await generaDte(url, auth, header, doc, 2000)).kind,

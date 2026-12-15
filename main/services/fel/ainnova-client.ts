@@ -93,7 +93,14 @@ async function post(
     try {
       parsed = JSON.parse(text);
     } catch {
-      return { kind: 'unavailable', message: 'Unreadable Ainnova response' };
+      const status = response.status;
+      return {
+        kind: 'unavailable',
+        message:
+          status === 401
+            ? `Ainnova rejected the Basic credentials (HTTP ${status})`
+            : `Unreadable Ainnova response (HTTP ${status})`,
+      };
     }
     if (!parsed || typeof parsed !== 'object' || !('Resultado' in parsed)) {
       return { kind: 'unavailable', message: 'Unexpected Ainnova response' };
